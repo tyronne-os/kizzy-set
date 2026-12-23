@@ -1,0 +1,7 @@
+node_modules
+dist
+.env*
+*.log
+__pycache__
+.DS_Store
+kizzy-set-backup.json

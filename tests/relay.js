@@ -1,0 +1,1 @@
+()=>{window.__rl=[];window.__relayMock=async(a,d)=>{window.__rl.push([a,d]);if(d[0].includes('bad'))throw new Error("NVIDIA didn't accept this key.");return a=='/models'?{chat:['meta/llama-4','nvidia/nemotron-3-super-120b'],speech:['nvidia/personaplex-7b-v1']}:{text:JSON.stringify({reply:'Smoky it is.',actions:[{do:'fx',set:{warm:0.6}}]})}}}

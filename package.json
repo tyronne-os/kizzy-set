@@ -1,0 +1,20 @@
+{
+  "name": "kizzy-set",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.0.0",
+    "@gradio/client": "2.9.0",
+    "@huggingface/hub": "2.19.0",
+    "@xyflow/react": "13.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.5",
+    "@vitejs/plugin-react": "6.4.0"
+  }
+}

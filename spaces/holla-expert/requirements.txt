@@ -1,0 +1,7 @@
+torch
+spaces
+transformers>=5.20
+accelerate
+smolagents==1.26.1
+torchvision
+pillow
