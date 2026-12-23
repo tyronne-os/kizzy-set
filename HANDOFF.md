@@ -112,7 +112,7 @@ The Hugging Face Space builds itself from source: `npm run build`, then serves `
 
 1. The root `README.md` carries the Space settings in its top block. It is the same file in both places.
 2. Upload the changed files. Commits made seconds apart can collide and show "Build error". Either push one commit, or upload the last file a minute after the others.
-3. There is no `package-lock.json`: the upload tool could not copy it to the Space. Direct dependencies are pinned to exact versions in `package.json`.
+3. There is no `package-lock.json`: the upload tool could not copy it to the Space. Direct dependencies are pinned to exact versions in `package.json`. Indirect ones are not: a build can pick up a new release. `overrides` pins `@huggingface/tasks` after a release on December 22 broke the Space build.
 4. Fonts must stay inlined (`assetsInlineLimit` in `vite.config.js`), or they fail to load in a private Space.
 
 ### One-time setup still needed for PersonaPlex
