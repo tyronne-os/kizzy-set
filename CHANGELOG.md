@@ -6,6 +6,7 @@ Repository: https://github.com/tyronne-os/kizzy-set. All versions are dated Dece
 - A page refresh keeps your work. Deleting takes a second click.
 - New conversation button in HOLLA.
 - Added this changelog, version numbers and the logo prompt in `docs/logo-prompt.md`.
+- GitHub and the Hugging Face Space now hold the same files. Removed `package-lock.json`.
 
 ## 1.1.0 (commit 53edfe4)
 - Main page audit: every control works without sign-in.

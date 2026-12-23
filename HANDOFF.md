@@ -5,7 +5,7 @@ Written December 22, 2026, at the end of phase 1. Current version: **1.2.0** (se
 - Code: https://github.com/tyronne-os/kizzy-set (private)
 - Live app: https://huggingface.co/spaces/AIBRUH/KizzySet (private)
 
-The two are separate copies. A push to GitHub does not update the live app; see Deploying.
+The two hold the same files, but a push to GitHub does not update the Space by itself; see Deploying.
 
 ## What this project is
 
@@ -86,7 +86,7 @@ There is no backend of our own beyond those two small helpers.
 | `src/study.js` | Links and minute marks, listening to a tab, measuring a voice, mastering |
 | `src/brain.js` | Brain choice, NVIDIA keys, PersonaPlex calls |
 | `docs/logo-prompt.md` | Prompt that recreates the logo effect |
-| `spaces/` | Source of the helper Spaces and the main Space's README |
+| `spaces/` | Source of the helper Spaces |
 | `tests/` | Browser tests that use stand-in model replies |
 
 ### Where data lives
@@ -99,20 +99,21 @@ There is no backend of our own beyond those two small helpers.
 
 ## Versioning
 
-1. Change `version` in `package.json` and `package-lock.json`, and add an entry to `CHANGELOG.md`.
+1. Change `version` in `package.json`, and add an entry to `CHANGELOG.md`.
 2. Update this handoff.
 3. Commit and `git push origin main`, then record the commit in `CHANGELOG.md`.
    Tags are optional. They could not be pushed from the Claude session (403). From your own computer:
    `git pull && git tag v1.0.0 f3b4dad && git tag v1.1.0 53edfe4 && git tag v1.2.0 45e92d1 && git push origin --tags`
-4. Upload the changed files to the Hugging Face Space as described under Deploying. The Space has no tags; its file history is the record. It holds the app, the docs and the tests, except `tests/expert.js`, which is on GitHub only.
+4. Upload the changed files to the Hugging Face Space as described under Deploying. The Space has no tags; its file history is the record. **GitHub and the Space must hold the same files.** Change one, change both.
 
 ## Deploying
 
 The Hugging Face Space builds itself from source: `npm run build`, then serves `dist/`.
 
-1. Use `spaces/kizzyset/README.md` as the Space's root `README.md`.
+1. The root `README.md` carries the Space settings in its top block. It is the same file in both places.
 2. Upload the changed files. Commits made seconds apart can collide and show "Build error". Either push one commit, or upload the last file a minute after the others.
-3. Fonts must stay inlined (`assetsInlineLimit` in `vite.config.js`), or they fail to load in a private Space.
+3. There is no `package-lock.json`: the upload tool could not copy it to the Space. Direct dependencies are pinned to exact versions in `package.json`.
+4. Fonts must stay inlined (`assetsInlineLimit` in `vite.config.js`), or they fail to load in a private Space.
 
 ### One-time setup still needed for PersonaPlex
 1. Accept NVIDIA's terms at https://huggingface.co/nvidia/personaplex-7b-v1.

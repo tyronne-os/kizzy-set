@@ -35,7 +35,7 @@ async def main():
         await pg.evaluate("()=>{const o=AudioBufferSourceNode.prototype.start;window.__st=0;AudioBufferSourceNode.prototype.start=function(...a){if(!(this.context instanceof OfflineAudioContext))window.__st++;return o.apply(this,a)}}")
         await pg.click('text=HOLLA voice studio')
         async def ask(q):
-            await pg.fill('.vchat form input[aria-label^=Talk]',q);await pg.locator('.vchat form >> text=Make it').last.click();await pg.wait_for_timeout(2600)
+            await pg.fill('.vchat form input[aria-label^=Talk]',q);await pg.locator('.vchat form >> text=Send').last.click();await pg.wait_for_timeout(2600)
         await pg.click('text=Invent a voice');await pg.fill('[placeholder="Name, such as Lulu"]','Lulu');await pg.click('text=Create and save');await pg.wait_for_timeout(1500)
         await pg.evaluate(open('expert.js').read())
         await S('e0');print('signin buttons',await pg.locator('.vchat >> text=/sign in/i').count())
