@@ -1,6 +1,6 @@
 # Kizzy Set handoff
 
-Written December 22, 2026, at the end of phase 1.
+Written December 22, 2026, at the end of phase 1. Current version: **1.2.0** (see `CHANGELOG.md`).
 
 - Code: https://github.com/tyronne-os/kizzy-set (private)
 - Live app: https://huggingface.co/spaces/AIBRUH/KizzySet (private)
@@ -85,6 +85,7 @@ There is no backend of our own beyond those two small helpers.
 | `src/session.js` | Keeps work through a refresh, and the two-click delete |
 | `src/study.js` | Links and minute marks, listening to a tab, measuring a voice, mastering |
 | `src/brain.js` | Brain choice, NVIDIA keys, PersonaPlex calls |
+| `docs/logo-prompt.md` | Prompt that recreates the logo effect |
 | `spaces/` | Source of the helper Spaces and the main Space's README |
 | `tests/` | Browser tests that use stand-in model replies |
 
@@ -95,6 +96,13 @@ There is no backend of our own beyond those two small helpers.
 - Storage is tied to the web address. A new address starts empty, so use **Back up everything** and **Restore** in HOLLA. The backup holds voices, photos and takes, not scores.
 - **NVIDIA keys** stay in the browser tab, or in the browser if "Remember on this computer" is ticked. They pass through the private relay and are not stored there.
 - **Prompts, photos and voice samples are sent** to whichever public model Space is used. VoxCPM2's demo forwards to OpenBMB's own server.
+
+## Versioning
+
+1. Change `version` in `package.json` and `package-lock.json`, and add an entry to `CHANGELOG.md`.
+2. Update this handoff.
+3. Commit, tag (`git tag -a v1.3.0 -m "..."`), then `git push origin main --tags`.
+4. Upload the changed files to the Hugging Face Space as described under Deploying. The Space has no tags; its file history is the record.
 
 ## Deploying
 
