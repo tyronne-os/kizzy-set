@@ -44,7 +44,8 @@ function Stars({ value, onChange, label }) {
 
 export function PaneNode({ data }) {
   const a = useApp(); const p = a.panes[data.pane]; const slot = LETTERS[data.slot]; const m = a.modelOf(p.model); const id = `p${data.pane}`;
-  const file = useRef(null); const [over, setOver] = useState(false); const [, beat] = useState(0); const [tools, setTools] = useState(false);
+  const file = useRef(null); const [over, setOver] = useState(false); const [, beat] = useState(0); const [tools, setTools] = useState(false); const menu = useRef(null);
+  useEffect(() => { if (!tools) return undefined; const off = (e) => { if (e.key ? e.key === 'Escape' : !menu.current?.contains(e.target)) setTools(false); }; const t = setTimeout(() => { document.addEventListener('pointerdown', off, true); document.addEventListener('keydown', off); }); return () => { clearTimeout(t); document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', off); }; }, [tools]);
   const busy = p.status === 'busy';
   useEffect(() => { if (!busy) return undefined; const i = setInterval(() => beat((n) => n + 1), 500); return () => clearInterval(i); }, [busy]);
   const drop = useCallback((e) => { e.preventDefault(); setOver(false); const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('video/')); if (f) a.importClip(data.pane, f); }, [a, data.pane]);
@@ -62,10 +63,10 @@ export function PaneNode({ data }) {
         {!hidden && !p.imported && <span className="meta">{m.params}{m.sound ? '' : ', silent'}{m.refs ? ', knows her front, side and back' : a.hasImage && m.image === 'never' ? ', ignores the image' : ''}</span>}
         <span className="grow" />
         {wait > 0 && !hidden && <span className="meta num">{fmt(wait)}</span>}
-        <button className="ico nodrag" onClick={() => setTools(!tools)} aria-expanded={tools} aria-label={`Tools for take ${slot}`}>Tools</button>
+        <button className="ico nodrag" onPointerDown={(e) => tools && e.stopPropagation()} onClick={(e) => { const c = e.currentTarget.closest('.canvas')?.getBoundingClientRect(); const b = e.currentTarget.getBoundingClientRect(); setTools(tools ? false : c && b.bottom + 270 > c.bottom ? 'up' : 'down'); }} aria-expanded={tools} aria-label={`Tools for take ${slot}`}>Tools</button>
         {tools && (
-          <div className="menu nodrag" onClick={() => setTools(false)}>
-            <button disabled={busy} onClick={() => a.runOne(data.pane)}>Run this model again</button>
+          <div ref={menu} className={`menu nodrag ${tools}`} onClick={() => setTools(false)}>
+            <button disabled={busy} onClick={() => a.runOne(data.pane)}>{p.url || p.error ? 'Run this model again' : 'Run this model'}</button>
             <button disabled={!p.url} onClick={() => a.useFrame(data.pane)}>Use current frame as start image</button>
             <button disabled={!p.url} onClick={() => a.addReel(data.pane)}>Add to stitch</button>
             <button disabled={!p.url} onClick={() => a.download(data.pane)}>Download clip</button>

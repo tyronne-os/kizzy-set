@@ -38,7 +38,7 @@ export async function call({ space, api, data, token, fileRe, onStage = () => {}
       const p = msg.progress_data?.at?.(-1);
       const frac = p ? (p.progress ?? (p.length ? p.index / p.length : null)) : null;
       if (msg.stage === 'pending' && msg.position > 0) onStage({ stage: `In line, ${msg.position} ahead`, frac: null });
-      else if (msg.stage === 'pending') onStage({ stage: 'Waiting for a GPU', frac: null });
+      else if (msg.stage === 'pending') onStage({ stage: 'Working on a shared GPU', frac: null });
       else if (msg.stage === 'generating' || p) onStage({ stage: p?.desc || 'Rendering', frac });
       if (msg.stage === 'complete') break;
     }
@@ -90,7 +90,7 @@ const SYSTEM = 'You write prompts for text/image-to-video models. Rewrite the id
 
 const EK = 'dailies.engine';
 export const ENGINES = {
-  hf: { name: 'Hugging Face', hint: 'Qwen on your account. Needs sign-in.' },
+  hf: { name: 'Built in', hint: 'Gemma 4 on your free GPU time, no sign-in needed. If you sign in, Qwen on your account is used instead.' },
   llama: { name: 'llama.cpp', url: 'http://localhost:8080/v1', hint: 'Runs a GGUF model on this computer: llama-server -m model.gguf --port 8080. Allow local network access if the browser asks.' },
   vllm: { name: 'vLLM', url: '', hint: 'Fastest on a rented GPU such as Vultr: vllm serve Qwen/Qwen3.8-27B-FP8 --api-key YOUR_KEY. Needs an https address and CORS allowed.' },
 };
@@ -106,7 +106,6 @@ async function pickQwen(token) {
     let list; try { list = await fetch(`${root}/models`, { headers: h }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }); } catch { throw new Error(`Couldn't reach ${ENGINES[e.kind].name} at ${root}. Check that it's running.`); }
     return { model: list.data?.[0]?.id || 'default', h, root };
   }
-  if (!token) throw new Error('Sign in first (Setup tab): Qwen runs on your Hugging Face account.');
   const h = { Authorization: `Bearer ${token}` };
   const list = await fetch(`${ROUTER}/models`, { headers: h }).then((r) => r.json());
   const ids = (list.data || []).map((m) => m.id);
@@ -116,7 +115,10 @@ async function pickQwen(token) {
 }
 
 // One question about several pictures. Falls back to text only if the model can't see.
+// Without sign-in, Gemma answers through its public Space.
+const builtIn = (token) => !token && loadEngine().kind === 'hf';
 export async function visionQwen(system, user, blobs, token) {
+  if (builtIn(token)) return askExpert([{ role: 'system', content: system }, { role: 'user', content: user }], null, undefined, blobs);
   const { model, h, root } = await pickQwen(token);
   const urls = await Promise.all((blobs || []).map(async (b) => { const j = await toJpeg(b, null, 896); return new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(j); }); }));
   const ask = async (withImages) => {
@@ -128,6 +130,7 @@ export async function visionQwen(system, user, blobs, token) {
 }
 
 export async function chatQwen(messages, token) {
+  if (builtIn(token)) return askExpert(messages, null);
   const { model, h, root } = await pickQwen(token);
   const r = await fetch(`${root}/chat/completions`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, max_tokens: 3000, messages }) });
   if (!r.ok) throw new Error(`Qwen answered with an error (${r.status}).`);
@@ -135,6 +138,7 @@ export async function chatQwen(messages, token) {
 }
 
 export async function qwenRewrite(prompt, image, token) {
+  if (builtIn(token)) return { text: (await askExpert([{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }], null, undefined, image ? [image] : [])).replace(/^["']|["']$/g, ''), model: 'Gemma 4' };
   const { model, h, root } = await pickQwen(token);
   const ask = async (withImage) => {
     const content = [{ type: 'text', text: prompt }];
@@ -162,9 +166,9 @@ export async function readQuota(token) {
 
 // Text answers from a chat Space, on the visitor's own free GPU time. No sign-in needed inside Hugging Face.
 const EXPERTS = ['huggingface-projects/gemma-4-26b-a4b-it', 'huggingface-projects/gemma-4-31b-it']; const chats = {};
-export async function askExpert(messages, token, onStage = () => {}) {
+export async function askExpert(messages, token, onStage = () => {}, pictures = []) {
   const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n'); const talk = messages.filter((m) => m.role !== 'system'); const text = talk.pop().content; const history = talk.map((m) => ({ role: m.role, text: m.content, files: [] }));
-  if (window.__expertMock) return window.__expertMock({ system, history, text }); let err;
-  for (const space of EXPERTS) { try { chats[space] ||= await Client.connect(space, { ...(token ? { token } : {}), events: ['data', 'status'] }); const job = chats[space].submit('/chat', [text, null, history, false, 1100, 280, system, 0.7, 0.95, 64, 1]); let out = ''; for await (const m of job) { if (m.type === 'data') out = m.data?.[0]?.content ?? out; if (m.type === 'status') { if (m.stage === 'error') throw new Error(m.message || 'The expert had a problem.'); onStage(m.stage === 'pending' ? 'Finding your sound expert' : 'Thinking it through'); if (m.stage === 'complete') break; } } if (out.trim()) return out.trim(); err = new Error('The expert came back empty.'); } catch (e) { err = e; delete chats[space]; if (/quota|runs limit/i.test(String(e?.message))) break; } }
+  if (window.__expertMock) return window.__expertMock({ system, history, text, pictures: pictures.length }); const jpgs = await Promise.all((pictures || []).slice(0, 4).map(async (b, i) => new File([await toJpeg(b, null, 896)], `view${i + 1}.jpg`, { type: 'image/jpeg' }))); let err;
+  for (const space of EXPERTS) { try { chats[space] ||= await Client.connect(space, { ...(token ? { token } : {}), events: ['data', 'status'] }); let files = null; if (jpgs.length) { const up = await chats[space].upload_files(chats[space].config.root, jpgs); if (up.error) throw new Error(up.error); files = up.files; } const job = chats[space].submit('/chat', [text, files, history, false, 1100, 280, system, 0.7, 0.95, 64, 1]); let out = ''; for await (const m of job) { if (m.type === 'data') out = m.data?.[0]?.content ?? out; if (m.type === 'status') { if (m.stage === 'error') throw new Error(m.message || 'The expert had a problem.'); onStage(m.stage === 'pending' ? 'Finding your sound expert' : 'Thinking it through'); if (m.stage === 'complete') break; } } if (out.trim()) return out.trim(); err = new Error('The expert came back empty.'); } catch (e) { err = e; delete chats[space]; if (/quota|runs limit/i.test(String(e?.message))) break; } }
   throw err;
 }

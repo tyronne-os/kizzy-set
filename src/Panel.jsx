@@ -43,7 +43,7 @@ function Brief() {
       onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } }}
       onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) a.runAll(); }} />
     <div className="row wrap">
-      <button className="soft" disabled={!f.prompt.trim() || a.rewriting} onClick={a.rewrite}>{a.rewriting ? 'Qwen is writing' : 'Improve with Qwen'}</button>
+      <button className="soft" disabled={!f.prompt.trim() || a.rewriting} onClick={a.rewrite}>{a.rewriting ? 'Improving' : 'Improve prompt'}</button>
       {a.undo && <button className="text" onClick={a.undoRewrite}>Undo</button>}
       <select aria-label="Sample prompts" value="" onChange={(e) => { const s = SAMPLES.find((x) => x[0] === e.target.value); if (s) set({ prompt: s[1] }); }}><option value="">Samples</option>{SAMPLES.map((s) => <option key={s[0]}>{s[0]}</option>)}</select>
     </div>
@@ -111,7 +111,7 @@ function Setup() {
   return (<>
     <h3>Hugging Face account</h3>
     {a.auth ? <p>Signed in{a.auth.name ? ` as ${a.auth.name}` : ''}. <button className="text" onClick={a.signOut}>Sign out</button></p> : (<>
-      <p className="note">Inside huggingface.co, runs use your logged-in quota. Signing in adds the quota meter and the Qwen prompt writer.</p>
+      <p className="note">Everything on this page works without this. Signing in only adds the quota meter, Qwen, and the private NVIDIA and PersonaPlex helpers.</p>
       <button className="soft" onClick={a.signIn}>Sign in with Hugging Face</button>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (tok.trim()) a.useToken(tok.trim()); setTok(''); }}><input type="password" autoComplete="off" aria-label="Access token" placeholder="Or an access token" value={tok} onChange={(e) => setTok(e.target.value)} /><button className="soft">Use</button></form>
       <p className="note">If sign-in shows a 404, use a fine-grained token with Inference permission. It's forgotten when you close the tab.</p>

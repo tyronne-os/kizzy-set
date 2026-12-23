@@ -89,7 +89,7 @@ There is no backend of our own beyond those two small helpers.
 
 ### Where data lives
 - **In the browser only:** voices (IndexedDB `holla`), takes (IndexedDB `dailies`), photos (Cache `dailies-images`), scores and settings (localStorage). The old name "dailies" remains in these keys on purpose: renaming them would lose people's saved work.
-- Storage is tied to the web address. A new address starts empty, so use **Back up voices and photos** and **Restore** in HOLLA. The backup holds voices and photos, not takes or scores.
+- Storage is tied to the web address. A new address starts empty, so use **Back up everything** and **Restore** in HOLLA. The backup holds voices, photos and takes, not scores.
 - **NVIDIA keys** stay in the browser tab, or in the browser if "Remember on this computer" is ticked. They pass through the private relay and are not stored there.
 - **Prompts, photos and voice samples are sent** to whichever public model Space is used. VoxCPM2's demo forwards to OpenBMB's own server.
 
@@ -121,10 +121,18 @@ The Hugging Face Space builds itself from source: `npm run build`, then serves `
 | Hugging Face sign-in | Not tested live |
 | NVIDIA relay | Tested against a stand-in NVIDIA server. Not tried with a real key |
 | PersonaPlex | Code path run with a tiny random model. Real model waits on the setup above |
-| Video models | No real generation run by the builder yet |
+| Kandinsky 6 Lite, with Lulu's photo and spoken line | Worked, about 1m 20s |
+| LTX-2.5 at High, 1280x832, with Lulu's photo and spoken line | Worked in 33 seconds. Best take so far |
+| Director, studying her photos without sign-in | Worked in the live app |
+| LTX-2.5 References | Worked, but the first take showed a second Lulu in the background. The prompt was tightened; not rerun yet |
+| Kandinsky 6 Pro, SANA, Wan | Inputs checked against each model's live API. Not run yet |
+| Main page controls | 63 checks pass in `tests/main_page.py`, using stand-in models |
 
 ## Lessons worth keeping
 
+- **LTX-2.5's detailed decoder runs out of memory** on a 5-second High clip at its public Space. High now means larger frames with the standard decoder.
+- **Everything on the main page works without sign-in.** The prompt writer, Director and Ask use Gemma 4 through its public Space, and use Qwen only when signed in.
+- **Class names are shared across the whole app.** The stitch box once spun because it was also called `reel`, like the logo. Logo animations are now scoped to `.mark`.
 - **Downloads from model Spaces** were refused with a 403 when the request named the page it came from. `download()` in `src/engine.js` hides the referrer and retries. Keep it.
 - **NVIDIA's API blocks browsers.** That is why the relay exists. Don't try to call it from page code.
 - **PersonaPlex can talk but can't move the controls.** It answers out loud while Whisper transcribes the user and Qwen carries out the request. It has no memory between turns, so the last few lines are passed back in each time.

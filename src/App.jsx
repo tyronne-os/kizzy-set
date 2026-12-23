@@ -7,7 +7,7 @@ import { call, loadEngine, saveEngine, editStill, explain, makeStill, chatQwen, 
 import { measure, waveform } from './metrics.js';
 import { allTakes, putTake, delTake, loadVotes, saveVotes, CRITERIA } from './db.js';
 import { DEFAULT_SHOT } from './shot.js';
-import { LULU, SHEET, direct, readImages, viewOf } from './director.js';
+import { LULU, SHEET, direct, readImages, viewOf, framing } from './director.js';
 import { useTransport } from './transport.js';
 import { PaneNode, BriefNode, WipeNode } from './nodes.jsx';
 import { hubModel, loadLib, saveLib } from './finder.js';
@@ -106,11 +106,11 @@ function Studio() {
   const people = () => images.filter((x) => !/^lab-/.test(x.id)).slice(0, 4);
   const readLulu = async () => { setDir({ stage: 'Studying your pictures' }); let b = null; try { b = await readImages(people().map((x) => x.blob), dir.bible.facts, auth?.token); setDir({ bible: b, lens: b.lens }); setNotice('Lulu’s details were updated from your pictures.'); } catch (e) { setNotice(`Kept the current details. ${e.message}`); } setDir({ stage: '' }); return b; };
   const directShot = async (ch) => {
-    const idea = compile({ ...form, natural: false }); if (!idea) return; setNotice(''); let bible = dir.bible; let lens = dir.lens; const canSee = auth || engine.kind !== 'hf';
+    const idea = compile({ ...form, natural: false }); if (!idea) return; setNotice(''); let bible = dir.bible; let lens = dir.lens; const canSee = true;
     if (bible.source === 'built in' && canSee && people().length) { const b = await readLulu(); if (b) { bible = b; lens = b.lens; } }
-    setDir({ stage: ch ? 'Rethinking the shot' : 'Directing the shot' });
+    const scale = framing(idea) || dir.scale; setDir({ scale, stage: ch ? 'Rethinking the shot' : 'Directing the shot' });
     try {
-      const v = await direct({ idea, bible, images: people().map((x) => x.blob), opts: { lens, scale: dir.scale, seconds: form.duration }, token: auth?.token, prev: ch ? dir.versions[dir.at] : null, ch }); v.idea = form.prompt.trim(); v.full = idea;
+      const v = await direct({ idea, bible, images: people().map((x) => x.blob), opts: { lens, scale, seconds: form.duration }, token: auth?.token, prev: ch ? dir.versions[dir.at] : null, ch }); v.idea = form.prompt.trim(); v.full = idea;
       setDirState((d) => { const versions = [...d.versions, v].slice(-12); return { ...d, versions, at: versions.length - 1, on: true, stage: '' }; });
       const best = people().find((x, i) => (bible.views?.[i] || viewOf(x)) === v.plan.view); const cur = images.find((x) => x.id === pickId);
       if (v.plan.view === 'back' && best && cur && !/^lab-/.test(cur.id) && viewOf(cur) !== 'back') { setPickId(best.id); setNotice('Start image switched to her back view, because she walks away in this shot.'); }
@@ -195,8 +195,8 @@ function Studio() {
   /* ---------- chat, library, stitch ---------- */
   const askChat = async (q, rig) => {
     const say = (m) => setChat((c) => [...c, m]); say({ role: 'user', text: q });
-    if (/perform|predict|per hour|how (many|fast|long)|speed|dell/i.test(q)) { say({ role: 'bot', table: true }); if (/^Predict performance/.test(q) || (!auth && engine.kind === 'hf')) return; }
-    if (/realis/i.test(q)) { say({ role: 'bot', realism: true }); if (/^Settings for max/.test(q) || (!auth && engine.kind === 'hf')) return; }
+    if (/perform|predict|per hour|how (many|fast|long)|speed|dell/i.test(q)) { say({ role: 'bot', table: true }); if (/^Predict performance/.test(q)) return; }
+    if (/realis/i.test(q)) { say({ role: 'bot', realism: true }); if (/^Settings for max/.test(q)) return; }
     const mods = [...new Set(panes.map((p) => p.model))].map(modelOf);
     const facts = mods.map((m) => { const r = predict(m.name, rig, m.size); return `${m.name} (${m.params}, ${m.sound ? 'sound' : 'silent'}, image ${m.image}): ${r.fit}. ${r.why}.${r.draft ? ` 5s draft ${mins(r.draft)}, ${perHour(r.draft)} per hour; max realism ${mins(r.real)}, ${perHour(r.real)} per hour. 10s doubles and 20s quadruples the time.` : ''}`; }).join('\n');
     const sys = `You advise one filmmaker inside a video model comparison app. They only want models that make video WITH sound, from text, an image, or stitched clips, and they want maximum realism with natural matte skin. Their machine: ${DELL}\nPredictions for ${RIGS[rig].name} (estimates, may be off by 2x or more):\n${facts}\nRealism settings: ${REALISM.join(' ')}\nIn this app models run on Hugging Face's shared GPUs (40 free minutes a day on Pro), not on the Dell. MiniMax H3 and its derivatives are not licensed in the US.\nCurrent settings: ${form.quality}, ${form.duration}s, ${form.aspect}. Prompt: ${form.prompt}\nAnswer in under 130 words of plain text without markdown. Say when something is an estimate. If you don't know a fact about a model, say so.`;
@@ -225,7 +225,8 @@ function Studio() {
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
   });
 
-  const holla = useHolla({ auth, smart: !!auth || engine.kind !== 'hf', setNotice, panes, order, modelOf, importClip, images, pickId, signIn, addImages });
+  const holla = useHolla({ auth, smart: !!auth || engine.kind !== 'hf', setNotice, panes, order, modelOf, importClip, images, pickId, signIn, addImages, takes, reloadTakes: async () => setTakes(await allTakes()) });
+  const ready = panes.some((p) => p.url);
   const ctx = {
     form, setForm, panes, modelOf, modelKeys: Object.keys(registry).filter((k) => silent || registry[k].sound), silent, setSilent, engine, setEngine: (e) => { saveEngine(e); setEngineState({ kind: e.kind, url: e.url }); }, addToLib, dropFromLib, chat, askChat, thinking, reel, reelStage, makeReel, addReel: (i) => { setReel((r) => [...r, { id: Date.now(), blob: panes[i].blob, name: panes[i].imported || `${modelOf(panes[i].model).name}, take ${LETTERS[order.indexOf(i)]}` }]); setNotice('Added to stitch. Open the Takes tab to join clips.'); }, dropReel: (id) => setReel((r) => r.filter((x) => x.id !== id)), moveReel: (i) => setReel((r) => { const c = [...r]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; }), setModel: (i, model) => patch(i, { ...blankPane(model), url: null, blob: null, error: null, imported: null, m: null, wave: null, seconds: null, win: false }),
     order, active, layout, blind, judging, solo, setSolo, volume, view, setView, tr, trUi, still, hasImage, images, pickId, pickImage: setPickId, addImages, dropImage, finalPrompt, estimate, lab, labStage, tab, setTab, page, setPage: (p) => { if (p !== 'picture') tr.pause(); setPage(p); }, holla, dir, setDir, stale, directed, directShot, readLulu, sheet, buildSheet, editVersion: (t) => setDirState((d) => ({ ...d, versions: d.versions.map((v, i) => (i === d.at ? { ...v, prompt: t, words: t.split(/\s+/).filter(Boolean).length } : v)) })), anyBusy, notice, quota, auth, signIn, signOut, useToken: (t) => accept({ token: t }),
@@ -245,7 +246,7 @@ function Studio() {
             <div className="seg" role="group" aria-label="Layout">{LAYOUTS.map(([k, t]) => <button key={k} aria-pressed={layout === k} onClick={() => setLayout(k)}>{t}</button>)}</div>
             <span className="grow" />
             <button className="toggle" aria-pressed={blind} onClick={toggleBlind}>Blind test</button>
-            <button className="toggle" aria-pressed={judging} onClick={() => setJudging(!judging)}>Judge</button>
+            <button className="toggle" aria-pressed={judging} onClick={() => { setJudging(!judging); if (!judging && !ready) setNotice('Judge is on. Stars and a winner button appear under each clip once there is one.'); }}>Judge</button>
             <button className="toggle" onClick={contactSheet}>Contact sheet</button>
           </div>
           <div className={`canvas ${layout}`} ref={box}>
@@ -255,8 +256,8 @@ function Studio() {
             </ReactFlow>
           </div>
           <div className="bar bottom">
-            <button className="play" onClick={() => tr.toggle()} aria-label={trUi.playing ? 'Pause all' : 'Play all'}>{trUi.playing ? 'Pause' : 'Play'}</button>
-            <button className="ico" onClick={() => tr.step(-1)} aria-label="Back one frame">−1f</button><button className="ico" onClick={() => tr.step(1)} aria-label="Forward one frame">+1f</button>
+            <button className="play" disabled={!ready} onClick={() => tr.toggle()} aria-label={trUi.playing ? 'Pause all' : 'Play all'}>{trUi.playing ? 'Pause' : 'Play'}</button>
+            <button className="ico" disabled={!ready} onClick={() => tr.step(-1)} aria-label="Back one frame">−1f</button><button className="ico" disabled={!ready} onClick={() => tr.step(1)} aria-label="Forward one frame">+1f</button>
             <span className="tc num">{tc(trUi.t)}<small> / {tc(trUi.dur)}</small></span>
             <input className="scrub" type="range" aria-label="Scrub all clips" min="0" max={trUi.dur || 1} step={1 / 24} value={Math.min(trUi.t, trUi.dur || 1)} onChange={(e) => { tr.pause(); tr.seek(+e.target.value); }} />
             <select aria-label="Speed" value={trUi.rate} onChange={(e) => tr.rate(+e.target.value)}>{[0.25, 0.5, 1, 1.5, 2].map((r) => <option key={r} value={r}>{r}x</option>)}</select>

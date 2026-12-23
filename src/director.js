@@ -39,10 +39,12 @@ export async function readImages(images, facts, token) {
   for (const [k] of FIELDS.slice(1)) out[k] = String(r[k] || LULU[k]); out.lens = LENSES[r.lens] ? r.lens : 'brutalist'; out.conflicts = String(r.conflicts || ''); out.views = Array.isArray(r.views) ? r.views : null; return out;
 }
 
+// The framing the filmmaker asked for in words wins over the menu.
+export const framing = (t) => (/medium|waist.?up|mid.?shot/i.test(t) ? 'medium' : /close.?up|tight on/i.test(t) ? 'close' : /full.?length|head to toe|wide shot/i.test(t) ? 'full' : null);
 /* ---------- rules that hold with or without an AI writer ---------- */
 const has = (t, re) => re.test(t);
 export function plan(text) {
-  const up = has(text, /(up|climb|ascend)\w*\b.{0,30}(stair|step)|walks? (away|off)|from behind|her back/i); const turn = has(text, /turn|spin|twirl|look(s|ing)? (back|over)|pivot/i); const down = has(text, /(down|descend).{0,40}(stair|step|camera)/i);
+  const up = has(text, /\b(climb|ascend)\w*\b.{0,30}(stair|step)|\b(walk|go|head|run|start|step|move|glide|stride|stroll|sweep)\w*\b.{0,20}\bup\b.{0,25}(stair|step)|walk\w* (away|off)|from behind|\bher back (to|is|view|as)\b/i); const turn = has(text, /turn|spin|twirl|look(s|ing)? (back|over)|pivot/i); const down = has(text, /(down|descend).{0,40}(stair|step|camera)/i);
   const speak = has(text, /["“][^"”]{2,}["”]|\bsays?\b|speaks|whisper|voice/i); const walk = up || down || has(text, /walk|stride|step/i); const hands = has(text, /hand|finger|earring|touch|hold|banister/i);
   return { view: up ? 'back' : 'front', up, down, turn, speak, walk, hands };
 }

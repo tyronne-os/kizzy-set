@@ -16,7 +16,7 @@ export const MODELS = {
   ltxref: {
     name: 'LTX-2.5 References', maker: 'Licon, on LTX-2.5', params: '22B', sound: true, image: 'optional', refs: true,
     space: 'hugging-apps/ltx25-multi-subject-reference', api: '/generate', license: 'Free under $10M revenue',
-    data: (i) => [`Image 1: Character sheet of one woman seen from the front, side and back. ${i.identity} Photorealistic natural texture.\n\nOnly one woman appears in the shot, the woman from Image 1. ${i.prompt}`, i.sheet, null, null, null, null, i.ratio < 0.9 ? '704 × 1280 · 9:16 portrait' : i.ratio < 1.2 ? '960 × 960 · 1:1' : '1280 × 704 · 16:9', clampLen(i.duration, 1, 8), 33, i.seed, false],
+    data: (i) => [`Image 1: Character sheet of one woman seen from the front, side and back. ${i.identity} Photorealistic natural texture.\n\nImage 1 only shows what she looks like; it is not a picture of the scene. She is completely alone: the background is empty, with no other person, no double, no reflection and no mannequin. ${i.prompt}`, i.sheet, null, null, null, null, i.ratio < 0.9 ? '704 × 1280 · 9:16 portrait' : i.ratio < 1.2 ? '960 × 960 · 1:1' : '1280 × 704 · 16:9', clampLen(i.duration, 1, 8), 33, i.seed, false],
     gpu: (i) => { const f = Math.floor((clampLen(i.duration, 1, 8) * 24) / 8) + 1 + 5; return 2.3 * (9.5 + 0.0206 * 0.9 * i.duration * 24 + (1.697 * f * 880) / 1000); },
   },
   ltx: {
@@ -24,7 +24,7 @@ export const MODELS = {
     space: 'Lightricks/LTX-2.5', api: '/run', license: 'Free under $10M revenue',
     data: (i) => {
       const { width, height } = ltxSize(i.ratio, i.quality);
-      return [i.prompt, i.image, height, width, clampLen(i.duration, 1, 5), i.seed, i.quality === 'high' ? 'diffusion' : 'conv', false, false, false];
+      return [i.prompt, i.image, height, width, clampLen(i.duration, 1, 5), i.seed, 'conv', false, false, false];
     },
     gpu: (i) => { const s = ltxSize(i.ratio, i.quality); return 2 * (15 + (s.width * s.height * clampLen(i.duration, 1, 5) * 24) / 3e6); },
   },
