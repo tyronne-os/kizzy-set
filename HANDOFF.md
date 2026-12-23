@@ -101,8 +101,10 @@ There is no backend of our own beyond those two small helpers.
 
 1. Change `version` in `package.json` and `package-lock.json`, and add an entry to `CHANGELOG.md`.
 2. Update this handoff.
-3. Commit, tag (`git tag -a v1.3.0 -m "..."`), then `git push origin main --tags`.
-4. Upload the changed files to the Hugging Face Space as described under Deploying. The Space has no tags; its file history is the record.
+3. Commit and `git push origin main`, then record the commit in `CHANGELOG.md`.
+   Tags are optional. They could not be pushed from the Claude session (403). From your own computer:
+   `git pull && git tag v1.0.0 f3b4dad && git tag v1.1.0 53edfe4 && git tag v1.2.0 45e92d1 && git push origin --tags`
+4. Upload the changed files to the Hugging Face Space as described under Deploying. The Space has no tags; its file history is the record. It holds the app, the docs and the tests, except `tests/expert.js`, which is on GitHub only.
 
 ## Deploying
 
