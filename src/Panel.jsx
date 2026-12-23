@@ -7,6 +7,7 @@ import { VoiceGallery } from './Holla.jsx';
 import { DEFAULT_SHOT } from './shot.js';
 import { standings } from './db.js';
 import { ENGINES } from './engine.js';
+import { Sure } from './session.js';
 
 const SHOT = {
   Camera: ['locked-off tripod', 'slow push-in', 'handheld follow', 'orbit left to right', 'crane down'],
@@ -54,7 +55,7 @@ function Brief() {
     <div className={`tray ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
       <div className="lab">Start image <span>{a.hasImage ? 'becomes the first frame' : 'optional'}</span></div>
       <div className="thumbs">
-        {a.images.map((im) => <div key={im.id} className={im.id === a.pickId ? 'th on' : 'th'}><button aria-pressed={im.id === a.pickId} aria-label={`Use ${im.name}`} onClick={() => a.pickImage(im.id === a.pickId ? null : im.id)}><img src={im.url} alt={im.name} /></button>{!im.preset && <button className="x" aria-label={`Remove ${im.name}`} onClick={() => a.dropImage(im.id)}>×</button>}</div>)}
+        {a.images.map((im) => <div key={im.id} className={im.id === a.pickId ? 'th on' : 'th'}><button aria-pressed={im.id === a.pickId} aria-label={`Use ${im.name}`} onClick={() => a.pickImage(im.id === a.pickId ? null : im.id)}><img src={im.url} alt={im.name} /></button>{!im.preset && <Sure className="x" ask="Delete?" aria-label={`Remove ${im.name}`} onYes={() => a.dropImage(im.id)}>×</Sure>}</div>)}
         <button className="add" onClick={() => file.current.click()}>Add</button>
       </div>
       <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
@@ -89,7 +90,7 @@ function Takes() {
   const a = useApp();
   if (!a.takes.length) return <><StitchBox /><p className="blank">Every run is kept here, in this browser only. Run the models to make your first take.</p></>;
   return <><StitchBox /><ul className="takes">{a.takes.map((t) => (
-    <li key={t.id}><button className="open" onClick={() => a.openTake(t)}><b>{new Date(t.id).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</b><span>{t.prompt}</span><small>{t.panes.map((p) => p.name).join(', ')}</small></button><button className="text" onClick={() => a.removeTake(t.id)}>Delete</button></li>
+    <li key={t.id}><button className="open" onClick={() => a.openTake(t)}><b>{new Date(t.id).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</b><span>{t.prompt}</span><small>{t.panes.map((p) => p.name).join(', ')}</small></button><Sure onYes={() => a.removeTake(t.id)}>Delete</Sure></li>
   ))}</ul></>;
 }
 
@@ -101,7 +102,7 @@ function Scores() {
       {rows.map((r) => <tr key={r.model}><td>{r.model}</td><td className="num">{Math.round(r.elo)}</td><td className="num">{r.wins}/{r.shown}</td><td className="num">{r.stars ? r.stars.toFixed(1) : ''}</td><td className="num">{fmt(r.secs)}</td></tr>)}
     </tbody></table>
     <p className="note">Rating starts at 1000 and moves with each head-to-head pick. Treat it as a hint until you have ten or more picks.</p>
-    <div className="row wrap"><button className="soft" onClick={a.exportVotes}>Export CSV</button><button className="text" onClick={a.resetVotes}>Reset scores</button></div>
+    <div className="row wrap"><button className="soft" onClick={a.exportVotes}>Export CSV</button><Sure ask="Erase all scores?" onYes={a.resetVotes}>Reset scores</Sure></div>
   </>);
 }
 

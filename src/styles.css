@@ -99,3 +99,4 @@ main[hidden]{display:none}.pages{margin:4px 18px 8px}.holla{overflow:auto;paddin
 .react-flow__node:has(.menu){z-index:1000!important}.menu.up{top:auto;bottom:38px}.menu{white-space:nowrap}.bar button:disabled{opacity:.45;cursor:default}
 @media(min-width:821px) and (max-width:1100px){.app{grid-template-columns:330px minmax(0,1fr)}.brand h1{font-size:21px}.mark{width:58px;height:50px}.tabs{overflow-x:auto}}.bar{flex-wrap:wrap}main{min-width:0}.bar.bottom .scrub{flex:1 1 120px;min-width:80px}
 @media(min-width:821px) and (max-width:1100px){.tabs button{font-size:12.5px;padding-left:5px;padding-right:5px}}
+.sure{color:#ffb48a!important}.x.sure{width:auto;padding:0 6px;font-size:12px}

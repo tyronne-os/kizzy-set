@@ -1,3 +1,4 @@
+import { Sure } from './session.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp, LETTERS } from './ctx.js';
 import { CHAT_SORTS, chatModels, trending, search, siblings, ggufs, adopt, sizeOf } from './finder.js';
@@ -69,7 +70,7 @@ export function Ask() {
   return (<div className="chat">
     {!log.length && <p className="blank">Ask about speed, settings or which model to test. It knows your Dell, that you only want video with sound, and what's loaded in the slots.</p>}
     {log.map((m, i) => <div key={i} className={`msg ${m.role}`}>{m.table ? <><p>Here's what I'd expect for the models in your slots.</p><PerfTable rig={rig} setRig={setRig} rows={rows} /></> : m.realism ? <><p>For the most realistic result:</p><ul>{REALISM.map((r) => <li key={r}>{r}</li>)}</ul><button className="soft" onClick={() => a.setForm({ quality: 'high', natural: true, duration: 5 })}>Use these settings</button></> : <p>{m.text}</p>}</div>)}
-    {a.thinking && <p className="note">Thinking</p>}
+    {a.thinking && <p className="note">Thinking</p>}{log.length > 0 && !a.thinking && <Sure ask="Erase this conversation?" onYes={a.clearChat}>New conversation</Sure>}
     <div className="row wrap">{['Predict performance on my Dell', 'Settings for max realism', 'What should I test next?'].map((s) => <button key={s} className="soft" onClick={() => go(s)}>{s}</button>)}</div>
     <form className="row" onSubmit={(e) => { e.preventDefault(); go(t); }}><input value={t} aria-label="Ask a question" placeholder="Ask a question" onChange={(e) => setT(e.target.value)} /><button className="soft" disabled={a.thinking}>Ask</button></form><div ref={end} />
   </div>);

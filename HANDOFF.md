@@ -82,12 +82,15 @@ There is no backend of our own beyond those two small helpers.
 | `src/Holla.jsx` | The HOLLA page: chat, gallery, A/B, model test, effects |
 | `src/holla.js` | Audio work, effects, voice model calls, storage, backup |
 | `src/agent.js` | The sound expert's briefing, its actions, starting voices, limits on what it may set |
+| `src/session.js` | Keeps work through a refresh, and the two-click delete |
 | `src/study.js` | Links and minute marks, listening to a tab, measuring a voice, mastering |
 | `src/brain.js` | Brain choice, NVIDIA keys, PersonaPlex calls |
 | `spaces/` | Source of the helper Spaces and the main Space's README |
 | `tests/` | Browser tests that use stand-in model replies |
 
 ### Where data lives
+- **A refresh never loses work.** `src/session.js` keeps the prompt, settings, clips on screen, stitch list, chats, drafts, effects and test results in IndexedDB `kizzy-session`. Use `useKept` instead of `useState` for anything a person would miss. A model run in progress can't survive a refresh, so the browser asks first.
+- **Deleting takes two clicks** (`Sure` in `src/session.js`). Nothing else removes saved work.
 - **In the browser only:** voices (IndexedDB `holla`), takes (IndexedDB `dailies`), photos (Cache `dailies-images`), scores and settings (localStorage). The old name "dailies" remains in these keys on purpose: renaming them would lose people's saved work.
 - Storage is tied to the web address. A new address starts empty, so use **Back up everything** and **Restore** in HOLLA. The backup holds voices, photos and takes, not scores.
 - **NVIDIA keys** stay in the browser tab, or in the browser if "Remember on this computer" is ticked. They pass through the private relay and are not stored there.
@@ -126,7 +129,8 @@ The Hugging Face Space builds itself from source: `npm run build`, then serves `
 | Director, studying her photos without sign-in | Worked in the live app |
 | LTX-2.5 References | Worked, but the first take showed a second Lulu in the background. The prompt was tightened; not rerun yet |
 | Kandinsky 6 Pro, SANA, Wan | Inputs checked against each model's live API. Not run yet |
-| Main page controls | 63 checks pass in `tests/main_page.py`, using stand-in models |
+| Surviving a refresh | 32 checks pass in `tests/refresh.py`, using stand-in models |
+| Main page controls | 65 checks pass in `tests/main_page.py`, using stand-in models |
 
 ## Lessons worth keeping
 

@@ -15,11 +15,13 @@ import { DELL, REALISM, RIGS, predict, mins, perHour } from './perf.js';
 import { stitch } from './stitch.js';
 import Panel from './Panel.jsx';
 import { useHolla, HollaStudio } from './Holla.jsx';
+import { useKept, kept } from './session.js';
 
 const nodeTypes = { pane: PaneNode, brief: BriefNode, wipe: WipeNode };
 const LAYOUTS = [['one', 'Solo'], ['ab', 'A / B'], ['abc', 'A / B / C'], ['grid', 'Grid of 4'], ['wipe', 'Wipe'], ['board', 'Board']];
 const COUNT = { one: 1, ab: 2, abc: 3, grid: 4, wipe: 4, board: 4 };
 const blankPane = (model) => ({ model, status: 'idle', scores: {} });
+const KEEP_PANES = { sig: (a) => JSON.stringify(a.map((p) => [p.model, p.status, p.url, p.win, p.scores, p.imported, !!p.m, !!p.wave, p.seconds, p.error?.text])), pack: (a) => a.map(({ url, t0, stage, frac, ...p }) => p), unpack: (a) => a.map((p) => (p.status === 'busy' ? { ...p, status: 'error', error: { text: 'This run was cut off by a refresh.', hint: 'Nothing else was lost. Try it again when you are ready.' } } : p.blob ? { ...p, url: URL.createObjectURL(p.blob) } : p)) };
 const FORM = { prompt: DEFAULT_SHOT, shot: {}, aspect: '3:2', duration: 5, quality: 'draft', seed: 42, negative: AVOID, natural: true, still: 'need', mode: 'together' };
 const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const slug = (s) => s.replace(/[^\w.-]+/g, '-');
@@ -51,18 +53,18 @@ function place(layout, W, H, order) {
 }
 
 function Studio() {
-  const [form, setFormState] = useState(FORM); const setForm = useCallback((p) => setFormState((f) => ({ ...f, ...p })), []);
-  const [panes, setPanes] = useState(() => ['ltxref', 'ltx', 'klite', 'kpro'].map(blankPane)); const panesRef = useRef(panes); panesRef.current = panes;
+  const [form, setFormState] = useKept('form', FORM, { unpack: (f) => ({ ...FORM, ...f }) }); const setForm = useCallback((p) => setFormState((f) => ({ ...f, ...p })), []);
+  const [panes, setPanes] = useKept('panes', () => ['ltxref', 'ltx', 'klite', 'kpro'].map(blankPane), KEEP_PANES); const panesRef = useRef(panes); panesRef.current = panes;
   const patch = useCallback((i, p) => setPanes((a) => a.map((x, k) => (k === i ? { ...x, ...p } : x))), []);
-  const [layout, setLayout] = useState('grid'); const [order, setOrder] = useState([0, 1, 2, 3]);
-  const [images, setImages] = useState([]); const [pickId, setPickId] = useState(null); const [still, setStill] = useState(null);
-  const [blind, setBlind] = useState(false); const [judging, setJudging] = useState(false); const [solo, setSolo] = useState(null); const [volume, setVolume] = useState(0.9);
+  const [layout, setLayout] = useKept('layout', 'grid'); const [order, setOrder] = useKept('order', [0, 1, 2, 3]);
+  const [images, setImages] = useState([]); const [pickId, setPickId] = useKept('pickId', null); const [still, setStill] = useState(null);
+  const [blind, setBlind] = useKept('blind', false); const [judging, setJudging] = useKept('judging', false); const [solo, setSolo] = useState(null); const [volume, setVolume] = useKept('volume', 0.9);
   const [view, setView] = useState({ z: 1, x: 0, y: 0 }); const [trUi, tr] = useTransport();
   const [takes, setTakes] = useState([]); const [votes, setVotes] = useState(loadVotes); const [custom, setCustomState] = useState(loadCustom);
-  const [auth, setAuth] = useState(null); const [quota, setQuota] = useState(null); const [notice, setNotice] = useState(''); const [rewriting, setRewriting] = useState(false); const [undo, setUndo] = useState(null); const [labStage, setLabStage] = useState(''); const [sheet, setSheet] = useState(null); const [tab, setTab] = useState('Brief'); const [page, setPage] = useState('picture');
+  const [auth, setAuth] = useState(null); const [quota, setQuota] = useState(null); const [notice, setNotice] = useState(''); const [rewriting, setRewriting] = useState(false); const [undo, setUndo] = useKept('undo', null); const [labStage, setLabStage] = useState(''); const [sheet, setSheet] = useState(null); const [tab, setTab] = useKept('tab', 'Brief'); const [page, setPage] = useKept('page', 'picture');
   const [dir, setDirState] = useState(() => { const d = { bible: LULU, lens: 'brutalist', scale: 'full', on: true, versions: [], at: 0, stage: '' }; try { return { ...d, ...JSON.parse(localStorage.getItem('kizzy.dir') || '{}'), stage: '' }; } catch { return d; } }); const setDir = useCallback((p) => setDirState((d) => ({ ...d, ...p })), []);
   useEffect(() => { try { localStorage.setItem('kizzy.dir', JSON.stringify({ ...dir, versions: dir.versions.slice(-12), at: Math.min(dir.at, 11) })); } catch { /* storage off */ } }, [dir]);
-  const [lib, setLib] = useState(loadLib); const [silent, setSilent] = useState(false); const [engine, setEngineState] = useState(loadEngine); const [chat, setChat] = useState([]); const [thinking, setThinking] = useState(false); const [reel, setReel] = useState([]); const [reelStage, setReelStage] = useState('');
+  const [lib, setLib] = useState(loadLib); const [silent, setSilent] = useKept('silent', false); const [engine, setEngineState] = useState(loadEngine); const [chat, setChat] = useKept('chat', []); const [thinking, setThinking] = useState(false); const [reel, setReel] = useKept('reel', []); const [reelStage, setReelStage] = useState('');
   const kills = useRef({}); const runId = useRef(0); const box = useRef(null); const [size, setSize] = useState({ w: 0, h: 0 }); const flow = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
 
@@ -88,7 +90,7 @@ function Studio() {
   /* ---------- images ---------- */
   const addImages = useCallback(async (files) => { const list = files.map((f) => ({ id: `${Date.now()}-${Math.random()}`, name: f.name || 'Image', blob: f, url: URL.createObjectURL(f) })); if (!list.length) return; setImages((a) => [...a, ...list]); setPickId(list[0].id); keep(list); }, []);
   // Added images are remembered in this browser, so they're there next time.
-  useEffect(() => { (async () => { try { const c = await caches.open('dailies-images'); const got = await Promise.all((await c.keys()).map(async (k) => { const b = await (await c.match(k)).blob(); const [id, name] = decodeURIComponent(new URL(k.url).pathname.split('/').pop()).split('|'); return { id, name, blob: b, url: URL.createObjectURL(b) }; })); if (got.length) { setImages((a) => (a.length ? a : got)); setPickId((x) => x ?? got[0].id); } } catch { /* storage off */ } })(); }, []);
+  useEffect(() => { (async () => { try { const c = await caches.open('dailies-images'); const got = await Promise.all((await c.keys()).map(async (k) => { const b = await (await c.match(k)).blob(); const [id, name] = decodeURIComponent(new URL(k.url).pathname.split('/').pop()).split('|'); return { id, name, blob: b, url: URL.createObjectURL(b) }; })); if (got.length) { setImages((a) => (a.length ? a : got)); const chose = 'pickId' in kept; setPickId((x) => (got.some((g) => g.id === x) || (chose && x === null) ? x : got[0].id)); } } catch { /* storage off */ } })(); }, []);
   const cacheKey = (im) => `./img/${encodeURIComponent(`${im.id}|${im.name}`)}`;
   const keep = async (list) => { try { const c = await caches.open('dailies-images'); for (const im of list) await c.put(cacheKey(im), new Response(im.blob)); } catch { /* storage off */ } };
   useEffect(() => { let dead = false; const im = images.find((x) => x.id === pickId); if (!im) { setStill((s) => (s?.made ? s : null)); return undefined; } toJpeg(im.blob, ratio).then((b) => { if (!dead) setStill({ blob: b, url: URL.createObjectURL(b) }); }).catch(() => setNotice("That image couldn't be read. Try a JPG or PNG.")); return () => { dead = true; }; }, [images, pickId, ratio]);
@@ -227,8 +229,12 @@ function Studio() {
 
   const holla = useHolla({ auth, smart: !!auth || engine.kind !== 'hf', setNotice, panes, order, modelOf, importClip, images, pickId, signIn, addImages, takes, reloadTakes: async () => setTakes(await allTakes()) });
   const ready = panes.some((p) => p.url);
+  // The browser asks before leaving only while something is still being made.
+  const making = anyBusy || !!labStage || !!dir.stage || rewriting || !!reelStage || thinking || !!holla.stage || holla.thinking || holla.bench.some((r) => r.stage);
+  useEffect(() => { if (!making) return undefined; const f = (e) => { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', f); return () => window.removeEventListener('beforeunload', f); }, [making]);
+  useEffect(() => { const f = () => setNotice("This browser is out of storage, so new work can't be kept through a refresh. Download your clips, or delete old takes."); window.addEventListener('kizzy-unsaved', f); return () => window.removeEventListener('kizzy-unsaved', f); }, []);
   const ctx = {
-    form, setForm, panes, modelOf, modelKeys: Object.keys(registry).filter((k) => silent || registry[k].sound), silent, setSilent, engine, setEngine: (e) => { saveEngine(e); setEngineState({ kind: e.kind, url: e.url }); }, addToLib, dropFromLib, chat, askChat, thinking, reel, reelStage, makeReel, addReel: (i) => { setReel((r) => [...r, { id: Date.now(), blob: panes[i].blob, name: panes[i].imported || `${modelOf(panes[i].model).name}, take ${LETTERS[order.indexOf(i)]}` }]); setNotice('Added to stitch. Open the Takes tab to join clips.'); }, dropReel: (id) => setReel((r) => r.filter((x) => x.id !== id)), moveReel: (i) => setReel((r) => { const c = [...r]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; }), setModel: (i, model) => patch(i, { ...blankPane(model), url: null, blob: null, error: null, imported: null, m: null, wave: null, seconds: null, win: false }),
+    form, setForm, panes, modelOf, modelKeys: Object.keys(registry).filter((k) => silent || registry[k].sound), silent, setSilent, engine, setEngine: (e) => { saveEngine(e); setEngineState({ kind: e.kind, url: e.url }); }, addToLib, dropFromLib, chat, clearChat: () => setChat([]), askChat, thinking, reel, reelStage, makeReel, addReel: (i) => { setReel((r) => [...r, { id: Date.now(), blob: panes[i].blob, name: panes[i].imported || `${modelOf(panes[i].model).name}, take ${LETTERS[order.indexOf(i)]}` }]); setNotice('Added to stitch. Open the Takes tab to join clips.'); }, dropReel: (id) => setReel((r) => r.filter((x) => x.id !== id)), moveReel: (i) => setReel((r) => { const c = [...r]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; }), setModel: (i, model) => patch(i, { ...blankPane(model), url: null, blob: null, error: null, imported: null, m: null, wave: null, seconds: null, win: false }),
     order, active, layout, blind, judging, solo, setSolo, volume, view, setView, tr, trUi, still, hasImage, images, pickId, pickImage: setPickId, addImages, dropImage, finalPrompt, estimate, lab, labStage, tab, setTab, page, setPage: (p) => { if (p !== 'picture') tr.pause(); setPage(p); }, holla, dir, setDir, stale, directed, directShot, readLulu, sheet, buildSheet, editVersion: (t) => setDirState((d) => ({ ...d, versions: d.versions.map((v, i) => (i === d.at ? { ...v, prompt: t, words: t.split(/\s+/).filter(Boolean).length } : v)) })), anyBusy, notice, quota, auth, signIn, signOut, useToken: (t) => accept({ token: t }),
     custom, setCustom: (c) => { saveCustom(c); setCustomState(c); if (!c) setPanes((a) => a.map((p) => (p.model === 'custom' ? blankPane('ltx') : p))); },
     runAll, runOne, cancel, cancelAll, importClip, takes, openTake, removeTake: async (id) => { await delTake(id); setTakes(await allTakes()); }, votes, exportVotes, resetVotes: () => { setVotes([]); saveVotes([]); }, pick, score: (i, c, n) => patch(i, { scores: { ...panes[i].scores, [c]: n } }),
