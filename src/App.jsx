@@ -22,7 +22,7 @@ const LAYOUTS = [['one', 'Solo'], ['ab', 'A / B'], ['abc', 'A / B / C'], ['grid'
 const COUNT = { one: 1, ab: 2, abc: 3, grid: 4, wipe: 4, board: 4 };
 const blankPane = (model) => ({ model, status: 'idle', scores: {} });
 const KEEP_PANES = { sig: (a) => JSON.stringify(a.map((p) => [p.model, p.status, p.url, p.win, p.scores, p.imported, !!p.m, !!p.wave, p.seconds, p.error?.text])), pack: (a) => a.map(({ url, t0, stage, frac, ...p }) => p), unpack: (a) => a.map((p) => (p.status === 'busy' ? { ...p, status: 'error', error: { text: 'This run was cut off by a refresh.', hint: 'Nothing else was lost. Try it again when you are ready.' } } : p.blob ? { ...p, url: URL.createObjectURL(p.blob) } : p)) };
-const FORM = { prompt: DEFAULT_SHOT, shot: {}, aspect: '3:2', duration: 5, quality: 'draft', seed: 42, negative: AVOID, natural: true, still: 'need', mode: 'together' };
+const FORM = { prompt: DEFAULT_SHOT, shot: {}, aspect: '3:2', duration: 5, quality: 'draft', seed: 42, negative: AVOID, natural: true, painter: 'qwen', still: 'need', mode: 'together' };
 const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const slug = (s) => s.replace(/[^\w.-]+/g, '-');
 
@@ -153,7 +153,7 @@ function Studio() {
     const base = { prompt: finalPrompt, image: null, ratio, quality: form.quality, duration: form.duration, seed: form.seed, negative: directed?.negative || form.negative, identity: `${dir.bible.facts}. ${dir.bible.face}. ${dir.bible.hair}. ${dir.bible.body}. Front: ${dir.bible.front}. Side: ${dir.bible.side}. Back: ${dir.bible.back}. ${dir.bible.extras}.`, stillAll: form.still === 'all' };
     base.sheet = sheet ? sheet.blob : images.length ? await contact(images.filter((x) => !/^lab-/.test(x.id)).slice(0, 3).map((x) => x.blob)) : null;
     if (hasImage) { const im = images.find((x) => x.id === pickId); base.image = await toJpeg(im.blob, ratio); return base; }
-    let p; base.getStill = () => { p ||= makeStill({ prompt: `${finalPrompt} Photorealistic film still, the first frame of the shot.`, seed: form.seed, aspect: form.aspect, token: auth?.token, onStage: () => {} }).then((b) => { setStill({ blob: b, url: URL.createObjectURL(b), made: true }); return b; }); return p; };
+    let p; base.getStill = () => { p ||= makeStill({ prompt: `${finalPrompt} Photorealistic film still, the first frame of the shot.`, seed: form.seed, aspect: form.aspect, painter: form.painter, token: auth?.token, onStage: () => {} }).then((b) => { setStill({ blob: b, url: URL.createObjectURL(b), made: true }); return b; }); return p; };
     return base;
   }, [auth, finalPrompt, form, hasImage, images, pickId, ratio, sheet, directed, dir.bible]);
 
@@ -167,6 +167,15 @@ function Studio() {
     else done = await Promise.all(list.map((i) => exec(i, inp, id)));
     await record(done, id, finalPrompt); if (auth) refreshQuota(auth.token); 
   }, [active, auth, blind, buildInput, exec, finalPrompt, form.mode, hasImage, order, patch, record, refreshQuota, tr]);
+  // Chain preset: one shared first frame (look) -> LTX-2.5 (motion + sound) + LTX-2.5 References (identity) + Wan 2.2 (control, takes the Avoid list).
+  const [chainGo, setChainGo] = useState(0);
+  const runChain = () => {
+    if (anyBusy) return; setBlind(false); setOrder([0, 1, 2, 3]); setLayout('abc');
+    setPanes((a) => a.map((p, k) => (k < 3 ? blankPane(['ltx', 'ltxref', 'wan'][k]) : p)));
+    setForm({ still: 'all', natural: true }); setChainGo(Date.now());
+    setNotice(hasImage ? 'Chain: your start image is the look; LTX adds motion and sound, References holds her face, Wan retakes with the Avoid list.' : 'Chain: Qwen paints one first frame for all three, then LTX adds motion and sound, References holds her face, Wan retakes with the Avoid list.');
+  };
+  useEffect(() => { if (chainGo) { setChainGo(0); runAll(); } }, [chainGo, runAll]);
   const runOne = useCallback(async (i) => { if (!finalPrompt) { setNotice('Write a prompt first.'); return; } const id = Date.now(); const r = await exec(i, await buildInput(), id); await record([r], id, finalPrompt); if (auth) refreshQuota(auth.token); }, [auth, buildInput, exec, finalPrompt, record, refreshQuota]);
   const cancel = (i) => kills.current[i]?.(); const cancelAll = () => { runId.current = 0; panes.forEach((p, i) => p.status === 'busy' && cancel(i)); };
 
@@ -237,7 +246,7 @@ function Studio() {
     form, setForm, panes, modelOf, modelKeys: Object.keys(registry).filter((k) => silent || registry[k].sound), silent, setSilent, engine, setEngine: (e) => { saveEngine(e); setEngineState({ kind: e.kind, url: e.url }); }, addToLib, dropFromLib, chat, clearChat: () => setChat([]), askChat, thinking, reel, reelStage, makeReel, addReel: (i) => { setReel((r) => [...r, { id: Date.now(), blob: panes[i].blob, name: panes[i].imported || `${modelOf(panes[i].model).name}, take ${LETTERS[order.indexOf(i)]}` }]); setNotice('Added to stitch. Open the Takes tab to join clips.'); }, dropReel: (id) => setReel((r) => r.filter((x) => x.id !== id)), moveReel: (i) => setReel((r) => { const c = [...r]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; }), setModel: (i, model) => patch(i, { ...blankPane(model), url: null, blob: null, error: null, imported: null, m: null, wave: null, seconds: null, win: false }),
     order, active, layout, blind, judging, solo, setSolo, volume, view, setView, tr, trUi, still, hasImage, images, pickId, pickImage: setPickId, addImages, dropImage, finalPrompt, estimate, lab, labStage, tab, setTab, page, setPage: (p) => { if (p !== 'picture') tr.pause(); setPage(p); }, holla, dir, setDir, stale, directed, directShot, readLulu, sheet, buildSheet, editVersion: (t) => setDirState((d) => ({ ...d, versions: d.versions.map((v, i) => (i === d.at ? { ...v, prompt: t, words: t.split(/\s+/).filter(Boolean).length } : v)) })), anyBusy, notice, quota, auth, signIn, signOut, useToken: (t) => accept({ token: t }),
     custom, setCustom: (c) => { saveCustom(c); setCustomState(c); if (!c) setPanes((a) => a.map((p) => (p.model === 'custom' ? blankPane('ltx') : p))); },
-    runAll, runOne, cancel, cancelAll, importClip, takes, openTake, removeTake: async (id) => { await delTake(id); setTakes(await allTakes()); }, votes, exportVotes, resetVotes: () => { setVotes([]); saveVotes([]); }, pick, score: (i, c, n) => patch(i, { scores: { ...panes[i].scores, [c]: n } }),
+    runAll, runOne, runChain, cancel, cancelAll, importClip, takes, openTake, removeTake: async (id) => { await delTake(id); setTakes(await allTakes()); }, votes, exportVotes, resetVotes: () => { setVotes([]); saveVotes([]); }, pick, score: (i, c, n) => patch(i, { scores: { ...panes[i].scores, [c]: n } }),
     useFrame, download: (i) => save(panes[i].blob, `${slug(blind ? `take-${LETTERS[order.indexOf(i)]}` : panes[i].imported || modelOf(panes[i].model).name)}.mp4`), fullscreen: (id) => tr.els.get(id)?.requestFullscreen?.(), clear: (i) => patch(i, { ...blankPane(panes[i].model), url: null, blob: null, error: null, imported: null, m: null, wave: null, seconds: null, win: false }),
     rewrite, rewriting, undo, undoRewrite: () => { setForm(undo); setUndo(null); },
   };

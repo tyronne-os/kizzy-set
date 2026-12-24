@@ -1,5 +1,5 @@
 import { Client, handle_file } from '@gradio/client';
-import { STILL, NATURAL } from './models.js';
+import { STILL, STILLS, NATURAL } from './models.js';
 
 // Gradio returns files as {url}, {video:{url}} or nested arrays; find the first one of a kind.
 export function findFile(x, re) {
@@ -59,8 +59,9 @@ export async function download(url) {
   throw new Error(`Couldn't download the result from ${u.host}: ${[...new Set(tried)].join(' / ')}`);
 }
 
-export async function makeStill({ prompt, seed, aspect, token, onStage, register }) {
-  const { blob } = await call({ space: STILL.space, api: STILL.api, data: STILL.data(prompt, seed, aspect), token, fileRe: /png|webp|jpe?g|image/i, onStage, register });
+export async function makeStill({ prompt, seed, aspect, token, onStage, register, painter }) {
+  const S = STILLS[painter] || STILL;
+  const { blob } = await call({ space: S.space, api: S.api, data: S.data(prompt, seed, aspect), token, fileRe: /png|webp|jpe?g|image/i, onStage, register });
   return toJpeg(blob);
 }
 

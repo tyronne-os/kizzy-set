@@ -49,10 +49,13 @@ function Brief() {
       <select aria-label="Sample prompts" value="" onChange={(e) => { const s = SAMPLES.find((x) => x[0] === e.target.value); if (s) set({ prompt: s[1] }); }}><option value="">Samples</option>{SAMPLES.map((s) => <option key={s[0]}>{s[0]}</option>)}</select>
     </div>
 
+    <button className="soft" disabled={!f.prompt.trim()} onClick={a.runChain} title="Look, then motion, identity and control in one click">Run Chain: look → motion → control</button>
+    <p className="note">One first frame for all three: LTX-2.5 (motion and sound), LTX-2.5 References (her face), Wan 2.2 (Avoid list for hands and anatomy).</p>
     <p className="note">{a.directed ? 'The directed version of this prompt will be sent.' : 'This prompt will be sent as written.'} <button className="text" onClick={() => a.setTab('Director')}>Open Director</button></p>
     <label className="check"><input type="checkbox" checked={f.natural} onChange={(e) => set({ natural: e.target.checked })} /><span>Natural film look<small>Used when the director is off. Adds matte skin and film grain</small></span></label>
 
     <div className={`tray ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
+      <label className="field"><span>First-frame painter (when no start image)</span><select value={f.painter || 'qwen'} onChange={(e) => set({ painter: e.target.value })}><option value="qwen">Qwen-Image 2.1 Turbo</option><option value="zimage">Z-Image-Turbo (max photo realism)</option></select></label>
       <div className="lab">Start image <span>{a.hasImage ? 'becomes the first frame' : 'optional'}</span></div>
       <div className="thumbs">
         {a.images.map((im) => <div key={im.id} className={im.id === a.pickId ? 'th on' : 'th'}><button aria-pressed={im.id === a.pickId} aria-label={`Use ${im.name}`} onClick={() => a.pickImage(im.id === a.pickId ? null : im.id)}><img src={im.url} alt={im.name} /></button>{!im.preset && <Sure className="x" ask="Delete?" aria-label={`Remove ${im.name}`} onYes={() => a.dropImage(im.id)}>×</Sure>}</div>)}
