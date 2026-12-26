@@ -9,6 +9,7 @@ import { DEFAULT_SHOT } from './shot.js';
 import { standings } from './db.js';
 import { ENGINES } from './engine.js';
 import { clock, cost, elapsed, money, startSession, stopSession, switchTier, usedToday } from './gpu.js';
+import { loadTokens, saveTokens, clearTokens, kaggleReady, ngrokReady } from './tokens.js';
 import { Sure } from './session.js';
 
 const SHOT = {
@@ -126,6 +127,7 @@ function Setup() {
     <p className="note">Two separate slots, so they never get crossed. NIM is the free developer key (build.nvidia.com). Enterprise is your NVIDIA AI Enterprise key, with your own server address if you have one. Keys go only through your private relay.</p>
     {!a.auth && <p className="note" role="status">Sign in with Hugging Face above first. The private relay needs it.</p>}
     {Object.entries(PROVIDERS).map(([k, pr]) => <Provider key={k} k={k} p={pr} />)}
+    <Tokens />
     <h3>Chat and prompt writer</h3>
     <Seg label="Chat engine" value={en.kind} onChange={(k) => { const e = { kind: k, url: ENGINES[k].url || '' }; setEn(e); setEnMsg(''); if (k !== 'vllm') a.setEngine(e); }} options={Object.entries(ENGINES).map(([k, e]) => [k, e.name])} />
     <p className="note">{ENGINES[en.kind].hint}</p>
@@ -143,6 +145,20 @@ function Setup() {
     {msg && <p className="note" role="status">{msg}</p>}
     <h3>Keys</h3>
     <dl className="keys">{[['Space', 'Play or pause'], ['← →', 'One frame'], ['1 to 4', 'Listen to a take'], ['V', 'Next layout'], ['B', 'Blind test'], ['J', 'Judge'], ['0', 'Reset zoom'], ['Ctrl Enter', 'Run']].map(([k, t]) => <React.Fragment key={k}><dt>{k}</dt><dd>{t}</dd></React.Fragment>)}</dl>
+  </>);
+}
+
+function Tokens() {
+  const [t, setT] = useState(loadTokens);
+  const set = (k, v) => { const n = { ...t, [k]: v }; setT(n); saveTokens(n); };
+  return (<>
+    <h3>Kaggle and ngrok</h3>
+    <p className="note">Run a free 32 GB GPU on Kaggle and tunnel it back to this page. Both stay in this browser only.</p>
+    <label className="field"><span>Kaggle user</span><input autoComplete="off" value={t.kaggleUser || ''} placeholder="your-kaggle-username" onChange={(e) => set('kaggleUser', e.target.value)} /></label>
+    <label className="field"><span>Kaggle key</span><input type="password" autoComplete="off" value={t.kaggleKey || ''} placeholder="the key from kaggle.json" onChange={(e) => set('kaggleKey', e.target.value)} /></label>
+    <label className="field"><span>ngrok token</span><input type="password" autoComplete="off" value={t.ngrok || ''} placeholder="from dashboard.ngrok.com" onChange={(e) => set('ngrok', e.target.value)} /></label>
+    <p className="note" role="status">{kaggleReady(t) ? 'Kaggle ready.' : 'Kaggle needs a user and a key.'} {ngrokReady(t) ? 'ngrok ready.' : 'ngrok needs its authtoken.'}</p>
+    <div className="row wrap"><button className="text" onClick={() => { clearTokens(); setT({}); }}>Clear both</button></div>
   </>);
 }
 
