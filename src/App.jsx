@@ -14,6 +14,8 @@ import { hubModel, loadLib, saveLib } from './finder.js';
 import { DELL, REALISM, RIGS, predict, mins, perHour } from './perf.js';
 import { stitch } from './stitch.js';
 import Panel from './Panel.jsx';
+import GpuAdmin from './GpuAdmin.jsx';
+import { loadRig, saveRig } from './gpu.js';
 import { useHolla, HollaStudio } from './Holla.jsx';
 import { useKept, kept } from './session.js';
 
@@ -62,6 +64,7 @@ function Studio() {
   const [view, setView] = useState({ z: 1, x: 0, y: 0 }); const [trUi, tr] = useTransport();
   const [takes, setTakes] = useState([]); const [votes, setVotes] = useState(loadVotes); const [custom, setCustomState] = useState(loadCustom);
   const [auth, setAuth] = useState(null); const [quota, setQuota] = useState(null); const [notice, setNotice] = useState(''); const [rewriting, setRewriting] = useState(false); const [undo, setUndo] = useKept('undo', null); const [labStage, setLabStage] = useState(''); const [sheet, setSheet] = useState(null); const [tab, setTab] = useKept('tab', 'Brief'); const [page, setPage] = useKept('page', 'picture');
+  const [rig, setRigState] = useState(loadRig); const setRig = useCallback((p) => setRigState((r) => { const n = typeof p === 'function' ? p(r) : { ...r, ...p }; saveRig(n); return n; }), []);
   const [dir, setDirState] = useState(() => { const d = { bible: LULU, lens: 'brutalist', scale: 'full', on: true, versions: [], at: 0, stage: '' }; try { return { ...d, ...JSON.parse(localStorage.getItem('kizzy.dir') || '{}'), stage: '' }; } catch { return d; } }); const setDir = useCallback((p) => setDirState((d) => ({ ...d, ...p })), []);
   useEffect(() => { try { localStorage.setItem('kizzy.dir', JSON.stringify({ ...dir, versions: dir.versions.slice(-12), at: Math.min(dir.at, 11) })); } catch { /* storage off */ } }, [dir]);
   const [lib, setLib] = useState(loadLib); const [silent, setSilent] = useKept('silent', false); const [engine, setEngineState] = useState(loadEngine); const [chat, setChat] = useKept('chat', []); const [thinking, setThinking] = useState(false); const [reel, setReel] = useKept('reel', []); const [reelStage, setReelStage] = useState('');
@@ -92,6 +95,7 @@ function Studio() {
   // Added images are remembered in this browser, so they're there next time.
   useEffect(() => { (async () => { try { const c = await caches.open('dailies-images'); const got = await Promise.all((await c.keys()).map(async (k) => { const b = await (await c.match(k)).blob(); const [id, name] = decodeURIComponent(new URL(k.url).pathname.split('/').pop()).split('|'); return { id, name, blob: b, url: URL.createObjectURL(b) }; })); if (got.length) { setImages((a) => (a.length ? a : got)); const chose = 'pickId' in kept; setPickId((x) => (got.some((g) => g.id === x) || (chose && x === null) ? x : got[0].id)); } } catch { /* storage off */ } })(); }, []);
   const cacheKey = (im) => `./img/${encodeURIComponent(`${im.id}|${im.name}`)}`;
+  useEffect(() => { const onPaste = (e) => { const fs = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/')); if (fs.length) { e.preventDefault(); addImages(fs); setNotice('Photo pasted and selected as the reference.'); } }; window.addEventListener('paste', onPaste); return () => window.removeEventListener('paste', onPaste); }, [addImages]);
   const keep = async (list) => { try { const c = await caches.open('dailies-images'); for (const im of list) await c.put(cacheKey(im), new Response(im.blob)); } catch { /* storage off */ } };
   useEffect(() => { let dead = false; const im = images.find((x) => x.id === pickId); if (!im) { setStill((s) => (s?.made ? s : null)); return undefined; } toJpeg(im.blob, ratio).then((b) => { if (!dead) setStill({ blob: b, url: URL.createObjectURL(b) }); }).catch(() => setNotice("That image couldn't be read. Try a JPG or PNG.")); return () => { dead = true; }; }, [images, pickId, ratio]);
   const lab = async (kind, text) => {
@@ -152,7 +156,7 @@ function Studio() {
   const buildInput = useCallback(async () => {
     const base = { prompt: finalPrompt, image: null, ratio, quality: form.quality, duration: form.duration, seed: form.seed, negative: directed?.negative || form.negative, identity: `${dir.bible.facts}. ${dir.bible.face}. ${dir.bible.hair}. ${dir.bible.body}. Front: ${dir.bible.front}. Side: ${dir.bible.side}. Back: ${dir.bible.back}. ${dir.bible.extras}.`, stillAll: form.still === 'all' };
     base.sheet = sheet ? sheet.blob : images.length ? await contact(images.filter((x) => !/^lab-/.test(x.id)).slice(0, 3).map((x) => x.blob)) : null;
-    if (hasImage) { const im = images.find((x) => x.id === pickId); base.image = await toJpeg(im.blob, ratio); return base; }
+    if (hasImage) { const im = images.find((x) => x.id === pickId); const bm = await createImageBitmap(im.blob); base.ratio = bm.width / bm.height; base.image = await toJpeg(im.blob, null); return base; }
     let p; base.getStill = () => { p ||= makeStill({ prompt: `${finalPrompt} Photorealistic film still, the first frame of the shot.`, seed: form.seed, aspect: form.aspect, painter: form.painter, token: auth?.token, onStage: () => {} }).then((b) => { setStill({ blob: b, url: URL.createObjectURL(b), made: true }); return b; }); return p; };
     return base;
   }, [auth, finalPrompt, form, hasImage, images, pickId, ratio, sheet, directed, dir.bible]);
@@ -160,6 +164,7 @@ function Studio() {
   const record = useCallback(async (done, id, prompt) => { const ok = done.filter(Boolean); if (!ok.length) return; await putTake({ id, prompt, seed: form.seed, aspect: form.aspect, panes: ok }); setTakes(await allTakes()); }, [form.aspect, form.seed]);
   const runAll = useCallback(async () => {
     if (!finalPrompt || panesRef.current.some((p) => p.status === 'busy')) return;
+    if (!hasImage) { setNotice('Reference photo required: pick or add her photo under Add first. Nothing was rendered.'); return; }
     setNotice(''); tr.pause(); tr.seek(0); if (!hasImage) setStill(null);
     const id = Date.now(); runId.current = id; const list = blind ? [...active].sort(() => Math.random() - 0.5) : active; if (blind) setOrder([...list, ...order.filter((x) => !list.includes(x))]);
     const inp = await buildInput(); let done = [];
@@ -170,13 +175,14 @@ function Studio() {
   // Chain preset: one shared first frame (look) -> LTX-2.5 (motion + sound) + LTX-2.5 References (identity) + Wan 2.2 (control, takes the Avoid list).
   const [chainGo, setChainGo] = useState(0);
   const runChain = () => {
-    if (anyBusy) return; setBlind(false); setOrder([0, 1, 2, 3]); setLayout('abc');
+    if (anyBusy) return; if (!hasImage) { setNotice('Reference photo required: pick or add her photo under Add first. Nothing was rendered.'); return; } setBlind(false); setOrder([0, 1, 2, 3]); setLayout('abc');
     setPanes((a) => a.map((p, k) => (k < 3 ? blankPane(['ltx', 'ltxref', 'wan'][k]) : p)));
     setForm({ still: 'all', natural: true }); setChainGo(Date.now());
     setNotice(hasImage ? 'Chain: your start image is the look; LTX adds motion and sound, References holds her face, Wan retakes with the Avoid list.' : 'Chain: Qwen paints one first frame for all three, then LTX adds motion and sound, References holds her face, Wan retakes with the Avoid list.');
   };
   useEffect(() => { if (chainGo) { setChainGo(0); runAll(); } }, [chainGo, runAll]);
-  const runOne = useCallback(async (i) => { if (!finalPrompt) { setNotice('Write a prompt first.'); return; } const id = Date.now(); const r = await exec(i, await buildInput(), id); await record([r], id, finalPrompt); if (auth) refreshQuota(auth.token); }, [auth, buildInput, exec, finalPrompt, record, refreshQuota]);
+  const runOne = useCallback(async (i) => { if (!finalPrompt) { setNotice('Write a prompt first.'); return; } if (!hasImage) { setNotice('Reference photo required: pick or add her photo under Add first. Nothing was rendered.'); return; } const id = Date.now(); const r = await exec(i, await buildInput(), id); await record([r], id, finalPrompt); if (auth) refreshQuota(auth.token); }, [auth, buildInput, exec, finalPrompt, hasImage, record, refreshQuota]);
+  const clearAll = () => { runId.current = 0; panesRef.current.forEach((p, i) => p.status === 'busy' && kills.current[i]?.()); tr.pause(); tr.seek(0); setPanes((a) => a.map((p) => blankPane(p.model))); setStill(null); setPickId(null); caches.open('dailies-images').then((c) => c.keys().then((ks) => ks.forEach((k) => c.delete(k)))).catch(() => {}); setImages([]); setNotice('Cleared. Add a new reference photo to start again.'); };
   const cancel = (i) => kills.current[i]?.(); const cancelAll = () => { runId.current = 0; panes.forEach((p, i) => p.status === 'busy' && cancel(i)); };
 
   const importClip = async (i, f) => { patch(i, { imported: f.name.replace(/\.\w+$/, ''), seconds: null, win: false, scores: {} }); await finish(i, f, null, {}); };
@@ -244,7 +250,7 @@ function Studio() {
   useEffect(() => { const f = () => setNotice("This browser is out of storage, so new work can't be kept through a refresh. Download your clips, or delete old takes."); window.addEventListener('kizzy-unsaved', f); return () => window.removeEventListener('kizzy-unsaved', f); }, []);
   const ctx = {
     form, setForm, panes, modelOf, modelKeys: Object.keys(registry).filter((k) => silent || registry[k].sound), silent, setSilent, engine, setEngine: (e) => { saveEngine(e); setEngineState({ kind: e.kind, url: e.url }); }, addToLib, dropFromLib, chat, clearChat: () => setChat([]), askChat, thinking, reel, reelStage, makeReel, addReel: (i) => { setReel((r) => [...r, { id: Date.now(), blob: panes[i].blob, name: panes[i].imported || `${modelOf(panes[i].model).name}, take ${LETTERS[order.indexOf(i)]}` }]); setNotice('Added to stitch. Open the Takes tab to join clips.'); }, dropReel: (id) => setReel((r) => r.filter((x) => x.id !== id)), moveReel: (i) => setReel((r) => { const c = [...r]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; }), setModel: (i, model) => patch(i, { ...blankPane(model), url: null, blob: null, error: null, imported: null, m: null, wave: null, seconds: null, win: false }),
-    order, active, layout, blind, judging, solo, setSolo, volume, view, setView, tr, trUi, still, hasImage, images, pickId, pickImage: setPickId, addImages, dropImage, finalPrompt, estimate, lab, labStage, tab, setTab, page, setPage: (p) => { if (p !== 'picture') tr.pause(); setPage(p); }, holla, dir, setDir, stale, directed, directShot, readLulu, sheet, buildSheet, editVersion: (t) => setDirState((d) => ({ ...d, versions: d.versions.map((v, i) => (i === d.at ? { ...v, prompt: t, words: t.split(/\s+/).filter(Boolean).length } : v)) })), anyBusy, notice, quota, auth, signIn, signOut, useToken: (t) => accept({ token: t }),
+    order, active, layout, blind, judging, solo, setSolo, volume, view, setView, tr, trUi, still, hasImage, images, pickId, pickImage: setPickId, addImages, dropImage, finalPrompt, estimate, lab, labStage, tab, setTab, page, setPage: (p) => { if (p !== 'picture') tr.pause(); setPage(p); }, holla, dir, setDir, stale, directed, directShot, readLulu, sheet, buildSheet, editVersion: (t) => setDirState((d) => ({ ...d, versions: d.versions.map((v, i) => (i === d.at ? { ...v, prompt: t, words: t.split(/\s+/).filter(Boolean).length } : v)) })), anyBusy, notice, quota, auth, signIn, signOut, useToken: (t) => accept({ token: t }), rig, setRig,
     custom, setCustom: (c) => { saveCustom(c); setCustomState(c); if (!c) setPanes((a) => a.map((p) => (p.model === 'custom' ? blankPane('ltx') : p))); },
     runAll, runOne, runChain, cancel, cancelAll, importClip, takes, openTake, removeTake: async (id) => { await delTake(id); setTakes(await allTakes()); }, votes, exportVotes, resetVotes: () => { setVotes([]); saveVotes([]); }, pick, score: (i, c, n) => patch(i, { scores: { ...panes[i].scores, [c]: n } }),
     useFrame, download: (i) => save(panes[i].blob, `${slug(blind ? `take-${LETTERS[order.indexOf(i)]}` : panes[i].imported || modelOf(panes[i].model).name)}.mp4`), fullscreen: (id) => tr.els.get(id)?.requestFullscreen?.(), clear: (i) => patch(i, { ...blankPane(panes[i].model), url: null, blob: null, error: null, imported: null, m: null, wave: null, seconds: null, win: false }),
@@ -256,10 +262,12 @@ function Studio() {
       <div className="app">
         <Panel />
         {page === 'holla' && <HollaStudio />}
+        {page === 'gpu' && <GpuAdmin />}
         <main hidden={page !== 'picture'}>
           <div className="bar top">
             <div className="seg" role="group" aria-label="Layout">{LAYOUTS.map(([k, t]) => <button key={k} aria-pressed={layout === k} onClick={() => setLayout(k)}>{t}</button>)}</div>
             <span className="grow" />
+            <button className="toggle" onClick={clearAll} title="Wipe all previews and the reference photo">Clear</button>
             <button className="toggle" aria-pressed={blind} onClick={toggleBlind}>Blind test</button>
             <button className="toggle" aria-pressed={judging} onClick={() => { setJudging(!judging); if (!judging && !ready) setNotice('Judge is on. Stars and a winner button appear under each clip once there is one.'); }}>Judge</button>
             <button className="toggle" onClick={contactSheet}>Contact sheet</button>

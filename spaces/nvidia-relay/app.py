@@ -43,9 +43,21 @@ def send(method, url, key, **kw):
     return r.json()
 
 
+IMAGE = re.compile(r"flux|stable-diffusion|sdxl|sd3|qwen-image|sana|image|trellis|diffusion", re.I)
+VIDEO = re.compile(r"cosmos3|cosmos-|wan2|animate|video|lipsync|eyecontact|relight|vsr|ltx", re.I)
+SEE = re.compile(r"omni|vila|vl\b|-vl|vision|cosmos-reason|inkling|step-5|qwen4|glm-5|minimax-m3", re.I)
+
+
 def models(key: str, url: str = "") -> dict:
     ids = sorted({m["id"] for m in send("GET", f"{base(url)}/models", key).get("data", []) if m.get("id")})
-    return {"chat": [i for i in ids if not NOT_CHAT.search(i) and not SPEECH.search(i)], "speech": [i for i in ids if SPEECH.search(i)]}
+    return {
+        "chat": [i for i in ids if not NOT_CHAT.search(i) and not SPEECH.search(i)],
+        "speech": [i for i in ids if SPEECH.search(i)],
+        "image": [i for i in ids if IMAGE.search(i) and not VIDEO.search(i)],
+        "video": [i for i in ids if VIDEO.search(i)],
+        "see": [i for i in ids if SEE.search(i)],
+        "all": ids,
+    }
 
 
 def chat(key: str, model: str, messages: list, url: str = "", max_tokens: int = 3000) -> dict:

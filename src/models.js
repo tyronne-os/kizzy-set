@@ -24,9 +24,12 @@ export const MODELS = {
     space: 'Lightricks/LTX-2.5', api: '/run', license: 'Free under $10M revenue',
     data: (i) => {
       const { width, height } = ltxSize(i.ratio, i.quality);
-      return [real(i.prompt), i.image, height, width, clampLen(i.duration, 1, 5), i.seed, 'conv', false, false, false];
+      const d = clampLen(i.duration, 1, 15); const long = d > 5;
+      // Past 5 s the Space only accepts its Auto length mode (up to 15 s); the model reads the length from the prompt.
+      const p = long ? `A ${Math.round(d)}-second continuous shot. ${real(i.prompt)}` : real(i.prompt);
+      return [p, i.image, height, width, long ? 5 : d, i.seed, 'conv', long, false, false];
     },
-    gpu: (i) => { const s = ltxSize(i.ratio, i.quality); return 2 * (15 + (s.width * s.height * clampLen(i.duration, 1, 5) * 24) / 3e6); },
+    gpu: (i) => { const s = ltxSize(i.ratio, i.quality); return 2 * (15 + (s.width * s.height * clampLen(i.duration, 1, 15) * 24) / 3e6); },
   },
   sana: {
     name: 'SANA-Video 2.5', maker: 'NVIDIA', params: '16B', sound: true, image: 'never',
@@ -79,8 +82,8 @@ export const STILLS = {
 };
 
 // These fast models ignore or barely use negative prompts, so the look is asked for in positive words.
-export const NATURAL = 'Shot on 35mm film with a fast prime lens and soft practical light. Natural matte skin with visible pores, fine facial hair, slight asymmetry and uneven tone, minimal makeup shine. Real fabric weight, true-to-life color, light film grain, unretouched documentary realism.';
-export const REAL = 'Real adult human with correct anatomy: exactly two arms, two legs, two hands with five fingers each, one head, natural body proportions and joints that bend the right way. Natural matte skin with visible pores, fine vellus hair, freckles and uneven tone, no makeup shine. Stable face and identity in every frame, eyes aligned, teeth natural. Smooth physically correct motion, fabric with real weight, clothing that keeps its shape. Shot on 35mm film, soft practical light, light film grain, unretouched documentary photorealism.';
+export const NATURAL = 'Shot on 35mm film with a fast prime lens and soft practical light. Natural skin with visible pores, fine facial hair, slight asymmetry and uneven tone under light face makeup with thick dramatic lashes and bold satin lipstick. Real fabric weight, true-to-life color, light film grain, unretouched documentary realism.';
+export const REAL = 'Real adult human with correct anatomy: exactly two arms, two legs, two hands with five fingers each, one head, natural body proportions and joints that bend the right way. Natural skin with visible pores, fine vellus hair, freckles and uneven tone under light face makeup with thick dramatic lashes and bold satin lipstick; the skin texture still shows. Stable face and identity in every frame, eyes aligned, teeth natural. Smooth physically correct motion, fabric with real weight, clothing that keeps its shape. Shot on 35mm film, soft practical light, light film grain, unretouched documentary photorealism.';
 const real = (p) => (p && p.includes('correct anatomy') ? p : `${p || ''}\n\n${REAL}`.trim());
 export const AVOID = 'extra limbs, extra arms, extra legs, extra fingers, fused fingers, deformed hands, malformed hands, bad anatomy, missing limbs, twisted limbs, disconnected limbs, head 360, head twist, unnatural pose, morphing body, body melting, distorted face, melting face, asymmetric eyes, two dicks, double penis, unnatural genitals, plastic skin, waxy skin, airbrushed, porcelain, doll-like, glossy skin, overly smooth, uncanny valley, beauty filter, CGI skin, 3D render, cartoon, anime, morphing, warping, flicker, jitter, identity drift, watermark, text';
 export const LAB = {

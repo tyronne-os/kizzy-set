@@ -1,12 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp, LETTERS, fmt } from './ctx.js';
 import { ASPECTS, STILL } from './models.js';
 import { Models, Ask, StitchBox } from './Extra.jsx';
 import Director from './Director.jsx';
-import { VoiceGallery } from './Holla.jsx';
+import { VoiceGallery, Provider } from './Holla.jsx';
+import { PROVIDERS } from './brain.js';
 import { DEFAULT_SHOT } from './shot.js';
 import { standings } from './db.js';
 import { ENGINES } from './engine.js';
+import { clock, cost, elapsed, money, startSession, stopSession, switchTier, usedToday } from './gpu.js';
 import { Sure } from './session.js';
 
 const SHOT = {
@@ -49,7 +51,7 @@ function Brief() {
       <select aria-label="Sample prompts" value="" onChange={(e) => { const s = SAMPLES.find((x) => x[0] === e.target.value); if (s) set({ prompt: s[1] }); }}><option value="">Samples</option>{SAMPLES.map((s) => <option key={s[0]}>{s[0]}</option>)}</select>
     </div>
 
-    <button className="soft" disabled={!f.prompt.trim()} onClick={a.runChain} title="Look, then motion, identity and control in one click">Run Chain: look → motion → control</button>
+    <button className="soft" disabled={!f.prompt.trim() || !a.hasImage} onClick={a.runChain} title="Look, then motion, identity and control in one click">Run Chain: look → motion → control</button>
     <p className="note">One first frame for all three: LTX-2.5 (motion and sound), LTX-2.5 References (her face), Wan 2.2 (Avoid list for hands and anatomy).</p>
     <p className="note">{a.directed ? 'The directed version of this prompt will be sent.' : 'This prompt will be sent as written.'} <button className="text" onClick={() => a.setTab('Director')}>Open Director</button></p>
     <label className="check"><input type="checkbox" checked={f.natural} onChange={(e) => set({ natural: e.target.checked })} /><span>Natural film look<small>Used when the director is off. Adds matte skin and film grain</small></span></label>
@@ -67,8 +69,7 @@ function Brief() {
         <div className="row wrap"><button className="soft" disabled={!!a.labStage} onClick={() => a.lab('stairs')}>Put her mid-staircase</button><button className="soft" disabled={!!a.labStage} onClick={() => a.lab('skin')}>Natural skin</button></div>
         <form className="row" onSubmit={(e) => { e.preventDefault(); if (ask.trim()) a.lab('custom', ask.trim()); }}><input value={ask} aria-label="Describe an edit" placeholder="Or describe an edit" onChange={(e) => setAsk(e.target.value)} /><button className="soft" disabled={!!a.labStage || !ask.trim()}>Edit</button></form>
       </div>
-      {!a.hasImage && <Seg label="Without a start image" value={f.still} onChange={(v) => set({ still: v })} options={[['need', 'Text only'], ['all', 'Qwen still for all']]} />}
-      {!a.hasImage && <p className="note">{STILL.name} can paint one first frame so every model starts from the same picture.</p>}
+      {!a.hasImage && <p className="note" role="alert" style={{ color: '#ff9b6a', fontWeight: 600 }}>Reference photo required. Add her photo and tap it to select it. Runs are blocked until you do.</p>}
     </div>
 
     <details open><summary>Shot</summary>
@@ -78,7 +79,8 @@ function Brief() {
     </details>
     <details><summary>Output</summary>
       <label className="field"><span>Shape</span><select value={f.aspect} onChange={(e) => set({ aspect: e.target.value })}>{Object.keys(ASPECTS).map((k) => <option key={k}>{k}</option>)}</select></label>
-      <label className="field"><span>Length</span><input type="range" min="2" max="5" step=".5" value={f.duration} onChange={(e) => set({ duration: +e.target.value })} /><b className="num">{f.duration}s</b></label>
+      <label className="field"><span>Length</span><input type="range" min="5" max="15" step="1" value={f.duration} onChange={(e) => set({ duration: +e.target.value })} /><b className="num">{f.duration}s</b></label>
+      {f.duration > 5 && <p className="note">Over 5 s only LTX-2.5 can run it (up to 15 s, the model picks the final length). Kandinsky and Wan stay at 5 s.</p>}
       <div className="field"><span>Quality</span><Seg label="Quality" value={f.quality} onChange={(v) => set({ quality: v })} options={[['draft', 'Draft'], ['high', 'High']]} /></div>
       <label className="field"><span>Seed</span><input type="number" min="0" value={f.seed} onChange={(e) => set({ seed: Math.max(0, +e.target.value || 0) })} /><button className="soft" onClick={() => set({ seed: Math.floor(Math.random() * 1e6) })}>New</button></label>
       <label className="field"><span>Avoid</span><input value={f.negative} title={f.negative} placeholder="Words to avoid" onChange={(e) => set({ negative: e.target.value })} /></label>
@@ -120,6 +122,10 @@ function Setup() {
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (tok.trim()) a.useToken(tok.trim()); setTok(''); }}><input type="password" autoComplete="off" aria-label="Access token" placeholder="Or an access token" value={tok} onChange={(e) => setTok(e.target.value)} /><button className="soft">Use</button></form>
       <p className="note">If sign-in shows a 404, use a fine-grained token with Inference permission. It's forgotten when you close the tab.</p>
     </>)}
+    <h3>NVIDIA keys</h3>
+    <p className="note">Two separate slots, so they never get crossed. NIM is the free developer key (build.nvidia.com). Enterprise is your NVIDIA AI Enterprise key, with your own server address if you have one. Keys go only through your private relay.</p>
+    {!a.auth && <p className="note" role="status">Sign in with Hugging Face above first. The private relay needs it.</p>}
+    {Object.entries(PROVIDERS).map(([k, pr]) => <Provider key={k} k={k} p={pr} />)}
     <h3>Chat and prompt writer</h3>
     <Seg label="Chat engine" value={en.kind} onChange={(k) => { const e = { kind: k, url: ENGINES[k].url || '' }; setEn(e); setEnMsg(''); if (k !== 'vllm') a.setEngine(e); }} options={Object.entries(ENGINES).map(([k, e]) => [k, e.name])} />
     <p className="note">{ENGINES[en.kind].hint}</p>
@@ -140,20 +146,42 @@ function Setup() {
   </>);
 }
 
+function GpuPanel() {
+  const a = useApp(); const r = a.rig; const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const q = a.quota; const base = q?.base || 2400; const left = q ? Math.max(0, q.left) : Math.max(0, base - usedToday(r));
+  const running = !!r.start; const live = elapsed(r, now); const liveCost = cost(r, now);
+  return (<>
+    <div className="lab"><b>GPU admin</b><span>{r.tier === 'vultr' ? 'rented' : 'free'}</span></div>
+    <p className="note">Free ZeroGPU first, then the rented box. The full page carries the meters, the hand-off and the log.</p>
+    <dl className="gpukey">
+      <div><dt>Free left</dt><dd className="num">{clock(left)}</dd></div>
+      <div><dt>{running ? 'Rented now' : 'Rented last'}</dt><dd className="num">{clock(live)}</dd></div>
+      <div><dt>Rented cost</dt><dd className="num">{money(r.spend + liveCost)}</dd></div>
+    </dl>
+    <div className="meter" role="img" aria-label={`${Math.round((100 * left) / base)}% of free GPU time left`}><i style={{ width: `${Math.min(100, (100 * left) / base)}%` }} /></div>
+    <div className="row wrap">
+      {r.tier === 'vultr'
+        ? <button className="soft" onClick={() => a.setRig((x) => stopSession(switchTier(x, 'zero')))}>Back to free</button>
+        : <button className="soft" onClick={() => a.setRig((x) => startSession(switchTier(x, 'vultr')))}>Hand off to rented</button>}
+    </div>
+  </>);
+}
+
 export default function Panel() {
   const a = useApp(); const { tab, setTab } = a; const T = { Brief, Director, Models, Ask, Takes, Scores, Setup }; const View = T[tab]; const active = a.active;
   const q = a.quota;
   return (
     <aside className="panel">
       <div className="brand"><Logo /><div><h1 className="gold" data-text="Kizzy Set">Kizzy Set</h1><p>One prompt, up to four models</p></div></div>
-      <div className="seg pages" role="group" aria-label="Page"><button aria-pressed={a.page === 'picture'} onClick={() => a.setPage('picture')}>Picture</button><button aria-pressed={a.page === 'holla'} onClick={() => a.setPage('holla')}>HOLLA voice studio</button></div>
-      {a.page === 'holla' ? <VoiceGallery /> : <>
+      <div className="seg pages" role="group" aria-label="Page"><button aria-pressed={a.page === 'picture'} onClick={() => a.setPage('picture')}>Picture</button><button aria-pressed={a.page === 'holla'} onClick={() => a.setPage('holla')}>HOLLA voice studio</button><button aria-pressed={a.page === 'gpu'} onClick={() => a.setPage('gpu')}>GPU admin</button></div>
+      {a.page === 'holla' ? <VoiceGallery /> : a.page === 'gpu' ? <GpuPanel /> : <>
       <nav className="tabs" role="tablist">{Object.keys(T).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{k}</button>)}</nav>
       <div className="scroll"><View /></div>
       <div className="runbox">
         <div className="est"><span>About {fmt(a.estimate)} of free GPU</span><span className="num">{q ? `${fmt(q.left)} left today` : a.auth ? '' : 'Pro gets 40m a day'}</span></div>
         {q && <div className="meter" role="img" aria-label={`${Math.round((100 * q.left) / q.base)}% of today's GPU time left`}><i style={{ width: `${Math.min(100, (100 * q.left) / q.base)}%` }} /><em style={{ width: `${Math.min(100, (100 * Math.min(a.estimate, q.left)) / q.base)}%`, left: `${Math.max(0, (100 * (q.left - a.estimate)) / q.base)}%` }} /></div>}
-        {a.anyBusy ? <button className="run stop" onClick={a.cancelAll}>Stop all</button> : <button className="run" disabled={!a.finalPrompt} onClick={a.runAll}>Run {active.length === 1 ? 'one model' : `${active.length} models`}</button>}
+        {a.anyBusy ? <button className="run stop" onClick={a.cancelAll}>Stop all</button> : <button className="run" disabled={!a.finalPrompt || !a.hasImage} title={a.hasImage ? '' : 'Pick her reference photo first'} onClick={a.runAll}>Run {active.length === 1 ? 'one model' : `${active.length} models`}</button>}
         {a.notice && <p className="notice" role="status">{a.notice}</p>}
       </div></>}
     </aside>

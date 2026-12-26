@@ -36,7 +36,7 @@ export function useHolla({ auth, smart, setNotice, panes, order, modelOf, import
     const blob = v.desc ? await H.design(H.TEST_LINE, `${v.desc}. Now ${H.REMIX[k]}.`, o) : await H.speak({ engine: 'vox', text: H.TEST_LINE, voice: v, style: H.REMIX[k], ...o }); const buf = await H.decode(blob);
     const n = await addVoice({ name: `${v.name}, ${k.toLowerCase()}`, blob: H.wav(buf), transcript: H.TEST_LINE, origin: `Remix of ${v.name}`, parent: v.id, consent: v.consent, desc: v.desc ? `${v.desc}. Now ${H.REMIX[k]}` : null }); const it = await addItem(n.blob, `${n.name}, sample`, { voice: n.id }); const old = await addItem(v.blob, `${v.name}, sample`, { voice: v.id }); setDeck({ A: old.id, B: it.id }); setMsg(`${n.name} is saved in your gallery. Compare it with the original in A and B.`); }).finally(() => setRemixing(null)); };
   // Carries out the chat's plan one step at a time, on the same controls you can move by hand.
-  const [keys, setKeysState] = useState(B.loadKeys); const [brain, setBrainState] = useState(B.loadBrain); const setKeys = (k) => { setKeysState(k); B.saveKeys(k); }; const setBrain = (b) => { setBrainState(b); B.saveBrain(b); };
+  const keysRef = useRef(null); const [keys, setKeysState] = useState(() => { keysRef.current = B.loadKeys(); return keysRef.current; }); const [brain, setBrainState] = useState(B.loadBrain); const setKeys = (k) => { const next = typeof k === 'function' ? k(keysRef.current) : k; keysRef.current = next; setKeysState(next); B.saveKeys(next); }; const setBrain = (b) => { setBrainState(b); B.saveBrain(b); };
   const mind = brain.kind === 'persona' || brain.kind === 'auto' ? { kind: 'expert' } : brain; const [mood, setMood] = useState(''); const ask = mind.kind === 'basic' ? null : (m) => B.askBrain(mind, keys, m, token, setMood);
   const [source, setSource] = useKept('holla.source', null); const [cue, setCue] = useKept('holla.cue', null); const [cloneSrc, setCloneSrc] = useState(null);
   const [engine, setEngine] = useKept('holla.engine', 'qwen');
@@ -153,11 +153,57 @@ function BrainPick({ openProviders }) {
 function Providers({ done }) {
   const { holla: h } = useApp(); return (<div className="prov">{Object.entries(B.PROVIDERS).map(([k, p]) => <Provider key={k} k={k} p={p} />)}<p className="note">Keys go only through your own private relay Space to NVIDIA, which doesn't accept calls straight from web pages. {!h.token && 'The relay is private, so connecting a key needs a one-time Hugging Face sign-in.'}</p>{!h.token && <button className="soft" onClick={h.signIn}>Sign in with Hugging Face</button>}<button className="text" onClick={done}>Close</button></div>);
 }
-function Provider({ k, p }) {
-  const { holla: h } = useApp(); const cur = h.keys[k]; const [key, setKey] = useState(''); const [url, setUrl] = useState(''); const [keep, setKeep] = useState(false); const [st, setSt] = useState('');
-  const go = async (e) => { e.preventDefault(); const val = key.trim().replace(/^export\s+\w+=/, '').replace(/^["']|["']$/g, ''); setSt('Connecting'); try { const r = await B.connect(val, url.trim(), h.token); if (!r.chat.length) throw new Error('This key has no chat models.'); h.setKeys({ ...h.keys, [k]: { key: val, url: url.trim(), keep, chat: r.chat, speech: r.speech } }); h.setBrain({ kind: k, model: B.bestOf(r.chat) }); setKey(''); setSt(''); } catch (x) { setSt(String(x.message || x)); } };
-  if (cur) return (<div className="provider"><b>{p.name}</b><p className="note">Connected, {cur.chat.length} chat models. Key ends in {cur.key.slice(-4)}.{cur.speech.length > 0 && ` Voice models on this key: ${cur.speech.map((s) => s.split('/').pop()).slice(0, 6).join(', ')}.`}</p><button className="text" onClick={() => { const n = { ...h.keys }; delete n[k]; h.setKeys(n); if (h.brain.kind === k) h.setBrain({ kind: 'auto' }); }}>Remove key</button></div>);
-  return (<form className="provider" onSubmit={go}><b>{p.name}</b><span className="note">{p.hint}</span><input type="password" autoComplete="off" spellCheck="false" aria-label={`${p.name} API key`} placeholder="Paste your API key" value={key} onChange={(e) => setKey(e.target.value)} />{p.url && <input aria-label="Your own server address" placeholder="Your own NIM address, if you have one" value={url} onChange={(e) => setUrl(e.target.value)} />}<label className="check"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /><span>Remember on this computer</span></label><button className="soft" disabled={!key.trim() || st === 'Connecting' || !(h.token || window.__relayMock)}>Connect</button>{st && <p className="note" role="status">{st}</p>}</form>);
+const classify = (m) => (/didn't accept this key|doesn't look like|isn't allowed|not authorized|\b40[13]\b/i.test(m) ? 'bad' : /relay|sign in|hugging face|couldn't reach|metadata/i.test(m) ? 'warn' : 'bad');
+const COLORS = { ok: '#2ecc71', bad: '#e74c3c', warn: '#f0a030', busy: '#8ab4ff' };
+export function Provider({ k, p }) {
+  const { holla: h } = useApp(); const cur = h.keys[k]; const [key, setKey] = useState(''); const [url, setUrl] = useState(''); const [keep, setKeep] = useState(false);
+  const [st, setSt] = useState({ kind: '', text: '' }); const [flash, setFlash] = useState(0); const timer = useRef(0); const checked = useRef('');
+  const say = (kind, text) => { setSt({ kind, text }); if (kind === 'ok' || kind === 'bad') setFlash((n) => n + 1); };
+  const names = (r) => ((r.all || []).length ? r.all : [...(r.chat || []), ...(r.speech || [])]);
+  // One check does it all: connect, read every model the key can reach, and compare with the last list we saw.
+  const check = async (raw, prev, urlv) => {
+    const val = raw.trim().replace(/^export\s+\w+=/, '').replace(/^["']|["']$/g, '');
+    if (val.length < 16) return null;
+    const other = Object.entries(h.keys || {}).find(([ok, v]) => ok !== k && v && v.key === val);
+    if (other) { checked.current = ''; say('bad', `This exact key is already saved in the ${B.PROVIDERS[other[0]].name} slot. Each slot needs its own key, so this one was not saved.`); return null; }
+    if (!h.token && !window.__relayMock) { checked.current = ''; say('warn', 'Sign in with Hugging Face first. The private relay needs it. I will check this key as soon as you do.'); return null; }
+    say('busy', 'Checking the connection and reading your models...');
+    try {
+      const r = await B.connect(val, urlv, h.token); const all = names(r); if (!all.length) throw new Error('NVIDIA accepted the key but it has no models.');
+      const before = prev ? names(prev) : null; const added = before ? all.filter((m) => !before.includes(m)) : []; const removed = before ? before.filter((m) => !all.includes(m)) : [];
+      const rec = { key: val, url: urlv || '', keep: prev ? prev.keep : keep, chat: r.chat, speech: r.speech, image: r.image || [], video: r.video || [], see: r.see || [], all: r.all || [], at: Date.now(), changes: before ? { added, removed } : null };
+      h.setKeys((all) => ({ ...all, [k]: rec })); if (r.chat.length && h.brain.kind === 'auto') h.setBrain({ kind: k, model: B.bestOf(r.chat) });
+      say('ok', before ? (added.length || removed.length ? `Connected. Since the last check: ${added.length} new, ${removed.length} removed.` : 'Connected. Nothing has changed since the last check.') : `Connected. ${all.length} models available on this key.`);
+      return rec;
+    } catch (x) { const m = String(x.message || x); say(classify(m), m); return null; }
+  };
+  // Check instantly on paste, and a moment after typing stops.
+  const onKey = (v) => { setKey(v); clearTimeout(timer.current); if (v.trim().length >= 16) timer.current = setTimeout(() => { checked.current = v; check(v, null, url.trim()); }, 500); else setSt({ kind: '', text: '' }); };
+  // The key was waiting for a sign-in: check it the moment the token arrives.
+  useEffect(() => { if (h.token && key.trim().length >= 16 && checked.current !== key) { checked.current = key; check(key, null, url.trim()); } }, [h.token, key]); // eslint-disable-line
+  // Saved keys are re-checked once each time the page opens, so changes show up without asking.
+  useEffect(() => { if (cur && h.token && checked.current !== 'auto:' + k) { checked.current = 'auto:' + k; check(cur.key, cur, cur.url); } }, [h.token]); // eslint-disable-line
+  const dot = (kind) => <span aria-hidden="true" style={{ display: 'inline-block', width: 11, height: 11, borderRadius: '50%', background: COLORS[kind] || '#666', marginRight: 8, boxShadow: kind === 'ok' || kind === 'bad' ? `0 0 10px ${COLORS[kind]}` : 'none' }} />;
+  const box = (kind) => ({ border: `1px solid ${COLORS[kind] || 'transparent'}`, borderRadius: 8, padding: '8px 10px', margin: '6px 0', animation: kind === 'ok' || kind === 'bad' ? 'kzflash .9s ease-out' : 'none' });
+  const pill = (n, label) => <span className="note" style={{ marginRight: 12 }}><b>{n}</b> {label}</span>;
+  const status = st.text && <p key={flash} className="note" role="status" style={box(st.kind)}>{dot(st.kind)}{st.text}</p>;
+  const css = <style>{'@keyframes kzflash{0%{background:rgba(255,255,255,.28)}100%{background:transparent}}'}</style>;
+  if (cur) {
+    const ch = cur.changes; const live = st.kind === 'bad' ? 'bad' : st.kind === 'warn' ? 'warn' : 'ok';
+    return (<div className="provider">{css}<b>{dot(st.kind === 'busy' ? 'busy' : live)}{p.name}</b> <span className="note">{live === 'bad' ? 'key rejected' : live === 'warn' ? 'saved, not re-checked yet' : 'connected'}, key ends in {cur.key.slice(-4)}{cur.at ? `, checked ${new Date(cur.at).toLocaleTimeString()}` : ''}</span>
+      {status}
+      <div>{pill(cur.chat.length, 'chat')}{pill((cur.see || []).length, 'see images and video')}{pill((cur.image || []).length, 'make images')}{pill((cur.video || []).length, 'make video')}{pill(cur.speech.length, 'voice')}{pill((cur.all || []).length || '?', 'total')}</div>
+      {ch && (ch.added.length > 0 || ch.removed.length > 0) && <p className="note">{ch.added.length > 0 && <>New: {ch.added.slice(0, 8).join(', ')}{ch.added.length > 8 ? ` and ${ch.added.length - 8} more` : ''}. </>}{ch.removed.length > 0 && <>Gone: {ch.removed.slice(0, 8).join(', ')}.</>}</p>}
+      {!(cur.all || []).length && <p className="note">Image and video lists need the relay Space updated. Chat and voice work now.</p>}
+      <details><summary className="note">Show every model this key can use</summary><ul className="note" style={{ columns: 2, fontSize: 12 }}>{((cur.all || []).length ? cur.all : [...cur.chat, ...cur.speech]).map((m) => <li key={m}>{m}</li>)}</ul></details>
+      <div className="row wrap"><button className="soft" disabled={st.kind === 'busy' || !h.token} onClick={() => check(cur.key, cur, cur.url)}>Check again</button><button className="text" style={{ color: '#ff8a7a' }} aria-label={`Remove the ${p.name} key`} onClick={() => { h.setKeys((all) => { const n = { ...all }; delete n[k]; return n; }); setSt({ kind: '', text: '' }); checked.current = ''; if (h.brain.kind === k) h.setBrain({ kind: 'auto' }); }}>Remove {p.name} key</button></div></div>);
+  }
+  return (<div className="provider">{css}<b>{dot(st.kind)}{p.name}</b><span className="note"> {p.hint}</span>
+    <input type="password" autoComplete="off" spellCheck="false" aria-label={`${p.name} API key`} placeholder="Paste your API key. It is checked and saved on its own." value={key} onChange={(e) => onKey(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text'); if (t) { e.preventDefault(); clearTimeout(timer.current); setKey(t); checked.current = t; check(t, null, url.trim()); } }} style={{ borderColor: COLORS[st.kind] || undefined }} />
+    {p.url && <input aria-label="Your own server address" placeholder="Your own NIM address, if you have one" value={url} onChange={(e) => setUrl(e.target.value)} />}
+    <label className="check"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /><span>Remember on this computer</span></label>
+    <div className="row wrap"><button type="button" className="text" style={{ color: '#ff8a7a' }} aria-label={`Remove the ${p.name} key`} onClick={() => { clearTimeout(timer.current); setKey(''); setUrl(''); setSt({ kind: '', text: '' }); checked.current = ''; h.setKeys((all) => { const n = { ...all }; delete n[k]; return n; }); }}>Remove {p.name} key</button></div>
+    {status}</div>);
 }
 
 /* ---------- five models, one line ---------- */

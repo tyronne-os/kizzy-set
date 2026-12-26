@@ -100,3 +100,24 @@ main[hidden]{display:none}.pages{margin:4px 18px 8px}.holla{overflow:auto;paddin
 @media(min-width:821px) and (max-width:1100px){.app{grid-template-columns:330px minmax(0,1fr)}.brand h1{font-size:21px}.mark{width:58px;height:50px}.tabs{overflow-x:auto}}.bar{flex-wrap:wrap}main{min-width:0}.bar.bottom .scrub{flex:1 1 120px;min-width:80px}
 @media(min-width:821px) and (max-width:1100px){.tabs button{font-size:12.5px;padding-left:5px;padding-right:5px}}
 .sure{color:#ffb48a!important}.x.sure{width:auto;padding:0 6px;font-size:12px}
+
+/* GPU admin page */
+.gpuadmin{flex:1;min-width:0;overflow:auto;padding:22px 26px 40px}
+.gpuadmin h2{margin:0 0 4px}
+.gpuadmin h3{margin:22px 0 6px}
+.gpuhead{max-width:760px}
+.gpugrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px;max-width:760px}
+.gpucard{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;background:var(--well)}
+.gpucard.on{border-color:var(--tally);box-shadow:inset 0 0 0 1px var(--tally)}
+.gpucard .big{font-size:30px;font-weight:700;margin:2px 0 10px}
+.gpucard .big small{font-size:12.5px;font-weight:400;color:var(--dim)}
+.gpucard .meter{margin-bottom:12px}
+.gpucard button{width:100%;margin-top:10px}
+.run-meter i{background:var(--tally)}
+.gpukey{display:grid;gap:4px;margin:0 0 4px}
+.gpukey>div{display:flex;justify-content:space-between;font-size:13px}
+.gpukey dt{color:var(--dim)}
+.gpukey dd{margin:0}
+.handoff{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:760px}
+.handoff button{margin:0;white-space:nowrap}
+.gpuadmin .field,.gpuadmin .lib,.gpuadmin .note,.gpuadmin .warn{max-width:760px}
