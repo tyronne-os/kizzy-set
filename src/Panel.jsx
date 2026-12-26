@@ -163,8 +163,8 @@ function Tokens() {
     <div className="row wrap"><button className="soft" disabled={busy === 'kaggle'} onClick={saveK}>{busy === 'kaggle' ? 'Checking…' : 'Save and test'}</button>{line(kSt)}</div>
 
     <h3>ngrok</h3>
-    <p className="note">Your ngrok API key (dashboard.ngrok.com/api-keys). It is checked live, and it lets us read back your authtoken. An authtoken also works here, but ngrok's API cannot verify one.</p>
-    <label className="field"><span>ngrok key</span><input type="password" autoComplete="off" value={ngrok} placeholder="API key, or your authtoken" onChange={(e) => setNgrok(e.target.value)} /></label>
+    <p className="note">Your ngrok access token (dashboard.ngrok.com/api-keys). It is checked live, and it reads your authtoken back. Your agent authtoken also works here, but ngrok&rsquo;s API cannot verify one.</p>
+    <label className="field"><span>ngrok token</span><input type="password" autoComplete="off" value={ngrok} placeholder="access token, or your authtoken" onChange={(e) => setNgrok(e.target.value)} /></label>
     <div className="row wrap"><button className="soft" disabled={busy === 'ngrok'} onClick={saveN}>{busy === 'ngrok' ? 'Checking…' : 'Save and test'}</button>{line(nSt)}</div>
 
     <div className="row wrap"><button className="text" onClick={() => { clearTokens(); setKaggle(''); setNgrok(''); setKSt(null); setNSt(null); }}>Clear both</button></div>

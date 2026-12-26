@@ -26,19 +26,21 @@ export async function testKaggle(token) {
 // confirm it. An API key is also better: it lets us read back your authtoken.
 export async function testNgrok(key) {
   const t = String(key || '').trim();
-  if (!t) return { ok: false, msg: 'Paste your ngrok key first.' };
+  if (!t) return { ok: false, msg: 'Paste your ngrok access token first.' };
   try {
     const r = await fetch('https://api.ngrok.com/credentials', { headers: { Authorization: `Bearer ${t}`, 'Ngrok-Version': '2' } });
     if (r.ok) {
       let token = null;
       try { const j = await r.json(); token = j?.credentials?.[0]?.token || null; } catch { /* no body */ }
-      return { ok: true, msg: token ? 'ngrok connected — your authtoken was read back too.' : 'ngrok connected — the API key works.', ngrok: t, authtoken: token };
+      return { ok: true, msg: token ? 'ngrok connected — your authtoken was read back too.' : 'ngrok connected — the access token works.', ngrok: t, authtoken: token };
     }
-    if (r.status === 401 || r.status === 403 || r.status === 404) {
-      // Not an API key. If it is shaped like an authtoken, accept it as one.
-      if (/^[A-Za-z0-9_]{30,}$/.test(t)) return { ok: true, soft: true, ngrok: '', authtoken: t, msg: 'Saved as your authtoken. ngrok\u2019s API cannot check an authtoken, so it is proven when the tunnel starts. For a live check, paste an API key from dashboard.ngrok.com/api-keys.' };
-      return { ok: false, msg: 'ngrok did not accept that. Use an API key from dashboard.ngrok.com/api-keys.' };
+    let body = ''; try { body = await r.text(); } catch { /* none */ }
+    const authtokenPasted = r.status === 400 && /ERR_NGROK_206|agent authtoken/i.test(body);
+    if ((authtokenPasted || r.status === 401 || r.status === 403 || r.status === 404) && /^[A-Za-z0-9_]{30,}$/.test(t)) {
+      // It is a real authtoken, just not the kind the API wants. Keep it and say so.
+      return { ok: true, soft: true, ngrok: '', authtoken: t, msg: 'Saved as your agent authtoken. For a live check, paste a scoped access token from dashboard.ngrok.com/api-keys.' };
     }
-    return { ok: false, msg: `ngrok answered ${r.status}. Try again.` };
+    if (authtokenPasted) return { ok: false, msg: 'That is your agent authtoken, not an access token. Make a scoped access token at dashboard.ngrok.com/api-keys.' };
+    return { ok: false, msg: `ngrok did not accept that (${r.status}). Make a scoped access token at dashboard.ngrok.com/api-keys.` };
   } catch { return { ok: false, msg: "Couldn't reach ngrok from the browser." }; }
 }
