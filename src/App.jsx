@@ -260,6 +260,14 @@ function Studio() {
   return (
     <Ctx.Provider value={ctx}>
       <div className="app">
+        <header className="topnav">
+          <div className="seg pages" role="group" aria-label="Page">
+            <button aria-pressed={page === 'picture'} onClick={() => setPage('picture')}>Picture</button>
+            <button aria-pressed={page === 'holla'} onClick={() => { tr.pause(); setPage('holla'); }}>HOLLA voice studio</button>
+            <button aria-pressed={page === 'gpu'} onClick={() => { tr.pause(); setPage('gpu'); }}>GPU admin</button>
+            <a className="pnav" href="https://huggingface.co/spaces/cum4sucker/pornflux-i2v-6e9et" target="_blank" rel="noreferrer" title="Open the Parlor suite">Parlor</a>
+          </div>
+        </header>
         <Panel />
         {page === 'holla' && <HollaStudio />}
         {page === 'gpu' && <GpuAdmin />}
