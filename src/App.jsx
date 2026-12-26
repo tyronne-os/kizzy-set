@@ -82,13 +82,13 @@ function Studio() {
 
   /* ---------- account ---------- */
   const refreshQuota = useCallback(async (t) => { try { setQuota(await readQuota(t)); } catch { setQuota(null); } }, []);
-  const accept = useCallback((a) => { setAuth(a); try { sessionStorage.setItem('dailies.auth', JSON.stringify(a)); } catch { /* storage off */ } refreshQuota(a.token); }, [refreshQuota]);
+  const accept = useCallback((a) => { setAuth(a); try { localStorage.setItem('dailies.auth', JSON.stringify(a)); } catch { /* storage off */ } refreshQuota(a.token); }, [refreshQuota]);
   useEffect(() => { (async () => {
-    try { const s = JSON.parse(sessionStorage.getItem('dailies.auth')); if (s && (!s.exp || s.exp > Date.now())) { setAuth(s); refreshQuota(s.token); return; } } catch { /* none */ }
+    try { const s = JSON.parse(localStorage.getItem('dailies.auth') || sessionStorage.getItem('dailies.auth')); if (s && (!s.exp || s.exp > Date.now())) { setAuth(s); refreshQuota(s.token); return; } } catch { /* none */ }
     try { const r = await oauthHandleRedirectIfPresent(); if (r) { accept({ token: r.accessToken, name: r.userInfo?.preferred_username || r.userInfo?.name, exp: +new Date(r.accessTokenExpiresAt) }); window.history.replaceState({}, '', window.location.pathname); } } catch (e) { setNotice(`Sign-in didn't finish: ${e.message}`); }
   })(); }, [accept, refreshQuota]);
   const signIn = async () => { const w = window.self !== window.top ? window.open('', '_blank') : null; try { const url = await oauthLoginUrl({ scopes: window.huggingface?.variables?.OAUTH_SCOPES }); if (w) w.location = url; else window.location.href = url; } catch (e) { w?.close(); setNotice(`Sign-in isn't available here: ${e.message}`); } };
-  const signOut = () => { setAuth(null); setQuota(null); try { sessionStorage.removeItem('dailies.auth'); } catch { /* storage off */ } };
+  const signOut = () => { setAuth(null); setQuota(null); try { localStorage.removeItem('dailies.auth'); sessionStorage.removeItem('dailies.auth'); } catch { /* storage off */ } };
 
   /* ---------- images ---------- */
   const addImages = useCallback(async (files) => { const list = files.map((f) => ({ id: `${Date.now()}-${Math.random()}`, name: f.name || 'Image', blob: f, url: URL.createObjectURL(f) })); if (!list.length) return; setImages((a) => [...a, ...list]); setPickId(list[0].id); keep(list); }, []);
