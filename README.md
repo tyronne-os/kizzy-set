@@ -4,7 +4,6 @@ emoji: 🎬
 colorFrom: purple
 colorTo: red
 sdk: static
-app_build_command: npm run build
 app_file: dist/index.html
 pinned: false
 hf_oauth: true
@@ -27,5 +26,7 @@ npm install
 npm run dev      # local
 npm run build    # writes dist/
 ```
+
+The Space serves `dist/` as it stands — there is no build step on Hugging Face — so **run `npm run build` and commit `dist/` after any change** you want live.
 
 No keys live in this repository, and none should be added.
