@@ -174,7 +174,7 @@ export default function Panel() {
   return (
     <aside className="panel">
       <div className="brand"><Logo /><div><h1 className="gold" data-text="Kizzy Set">Kizzy Set</h1><p>One prompt, up to four models</p></div></div>
-      <div className="seg pages" role="group" aria-label="Page"><button aria-pressed={a.page === 'picture'} onClick={() => a.setPage('picture')}>Picture</button><button aria-pressed={a.page === 'holla'} onClick={() => a.setPage('holla')}>HOLLA voice studio</button><button aria-pressed={a.page === 'gpu'} onClick={() => a.setPage('gpu')}>GPU admin</button></div>
+      <div className="seg pages" role="group" aria-label="Page"><button aria-pressed={a.page === 'picture'} onClick={() => a.setPage('picture')}>Picture</button><button aria-pressed={a.page === 'holla'} onClick={() => a.setPage('holla')}>HOLLA voice studio</button><button aria-pressed={a.page === 'gpu'} onClick={() => a.setPage('gpu')}>GPU admin</button><a className="pnav" href="https://huggingface.co/spaces/cum4sucker/pornflux-i2v-6e9et" target="_blank" rel="noreferrer" title="Open the Parlor suite">Parlor</a></div>
       {a.page === 'holla' ? <VoiceGallery /> : a.page === 'gpu' ? <GpuPanel /> : <>
       <nav className="tabs" role="tablist">{Object.keys(T).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{k}</button>)}</nav>
       <div className="scroll"><View /></div>
