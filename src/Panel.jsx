@@ -9,7 +9,7 @@ import { DEFAULT_SHOT } from './shot.js';
 import { standings } from './db.js';
 import { ENGINES } from './engine.js';
 import { clock, cost, elapsed, money, startSession, stopSession, switchTier, usedToday } from './gpu.js';
-import { loadTokens, saveTokens, clearTokens, kaggleReady, ngrokReady } from './tokens.js';
+import { loadTokens, saveTokens, clearTokens, testKaggle, testNgrok } from './tokens.js';
 import { Sure } from './session.js';
 
 const SHOT = {
@@ -149,16 +149,28 @@ function Setup() {
 }
 
 function Tokens() {
-  const [t, setT] = useState(loadTokens);
-  const set = (k, v) => { const n = { ...t, [k]: v }; setT(n); saveTokens(n); };
+  const [kaggle, setKaggle] = useState(loadTokens().kaggle || '');
+  const [ngrok, setNgrok] = useState(loadTokens().ngrok || '');
+  const [kSt, setKSt] = useState(null); const [nSt, setNSt] = useState(null); const [busy, setBusy] = useState('');
+  const save = async (which) => {
+    setBusy(which); which === 'kaggle' ? setKSt(null) : setNSt(null);
+    const r = which === 'kaggle' ? await testKaggle(kaggle) : await testNgrok(ngrok);
+    if (r.ok) saveTokens({ ...loadTokens(), [which]: (which === 'kaggle' ? kaggle : ngrok).trim() });
+    which === 'kaggle' ? setKSt(r) : setNSt(r); setBusy('');
+  };
+  const line = (st) => st && <span className="note" role="status" style={st.ok ? undefined : { color: '#ff9b6a' }}>{st.msg}</span>;
   return (<>
-    <h3>Kaggle and ngrok</h3>
-    <p className="note">Run a free 32 GB GPU on Kaggle and tunnel it back to this page. Both stay in this browser only.</p>
-    <label className="field"><span>Kaggle user</span><input autoComplete="off" value={t.kaggleUser || ''} placeholder="your-kaggle-username" onChange={(e) => set('kaggleUser', e.target.value)} /></label>
-    <label className="field"><span>Kaggle key</span><input type="password" autoComplete="off" value={t.kaggleKey || ''} placeholder="the key from kaggle.json" onChange={(e) => set('kaggleKey', e.target.value)} /></label>
-    <label className="field"><span>ngrok token</span><input type="password" autoComplete="off" value={t.ngrok || ''} placeholder="from dashboard.ngrok.com" onChange={(e) => set('ngrok', e.target.value)} /></label>
-    <p className="note" role="status">{kaggleReady(t) ? 'Kaggle ready.' : 'Kaggle needs a user and a key.'} {ngrokReady(t) ? 'ngrok ready.' : 'ngrok needs its authtoken.'}</p>
-    <div className="row wrap"><button className="text" onClick={() => { clearTokens(); setT({}); }}>Clear both</button></div>
+    <h3>Kaggle</h3>
+    <p className="note">The API token from kaggle.com/settings/api. It starts with KGAT_. Saving checks it against Kaggle.</p>
+    <label className="field"><span>Kaggle token</span><input type="password" autoComplete="off" value={kaggle} placeholder="KGAT_…" onChange={(e) => setKaggle(e.target.value)} /></label>
+    <div className="row wrap"><button className="soft" disabled={busy === 'kaggle'} onClick={() => save('kaggle')}>{busy === 'kaggle' ? 'Checking…' : 'Save and test'}</button>{line(kSt)}</div>
+
+    <h3>ngrok</h3>
+    <p className="note">The authtoken from dashboard.ngrok.com. Saving checks it against ngrok.</p>
+    <label className="field"><span>ngrok token</span><input type="password" autoComplete="off" value={ngrok} placeholder="2abc…" onChange={(e) => setNgrok(e.target.value)} /></label>
+    <div className="row wrap"><button className="soft" disabled={busy === 'ngrok'} onClick={() => save('ngrok')}>{busy === 'ngrok' ? 'Checking…' : 'Save and test'}</button>{line(nSt)}</div>
+
+    <div className="row wrap"><button className="text" onClick={() => { clearTokens(); setKaggle(''); setNgrok(''); setKSt(null); setNSt(null); }}>Clear both</button></div>
   </>);
 }
 
