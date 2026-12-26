@@ -90,14 +90,25 @@ export default function GpuAdmin() {
           </dl>
           <button className="soft" aria-pressed={r.tier === 'vultr'} disabled={r.tier === 'vultr'} onClick={() => go('vultr')}>Hand off to rented</button>
         </section>
+
+        <section className={`gpucard${r.tier === 'vultr-inference' ? ' on' : ''}`}>
+          <div className="lab"><b>3 · Vultr Inference API</b><span>{r.tier === 'vultr-inference' ? 'active' : 'standby'}</span></div>
+          <p className="big"><small>Pay per use — no monthly fee</small></p>
+          <dl className="gpukey">
+            <div><dt>Models</dt><dd className="num">48</dd></div>
+            <div><dt>Image</dt><dd>MiniMax H3 · Z-Image Turbo · MOSS-Image</dd></div>
+            <div><dt>Video</dt><dd>Wan 2.2 · MiniMax H3</dd></div>
+          </dl>
+          <button className="soft" aria-pressed={r.tier === 'vultr-inference'} disabled={r.tier === 'vultr-inference'} onClick={() => go('vultr-inference')}>Use Inference API</button>
+        </section>
       </div>
 
-      {(low || (running && r.tier === 'vultr')) && (
+      {(low || (running && r.tier === 'vultr') || r.tier === 'vultr-inference') && (
         <div className="warn handoff">
-          <span>{out ? 'Free GPU time is out for today.' : low ? `Free GPU time is nearly out — ${clock(left)} left.` : 'The rented GPU is running.'}</span>
+          <span>{out ? 'Free GPU time is out for today.' : low ? `Free GPU time is nearly out — ${clock(left)} left.` : r.tier === 'vultr-inference' ? 'Vultr Inference API is active (pay per use).' : 'The rented GPU is running.'}</span>
           {r.tier === 'zero'
-            ? <button className="soft" onClick={() => go('vultr')}>Switch to {r.label} now</button>
-            : <button className="soft" onClick={() => go('zero')}>Stop the rented box</button>}
+            ? <button className="soft" onClick={() => go('vultr-inference')}>Use Inference API instead</button>
+            : <button className="soft" onClick={() => go('zero')}>{r.tier === 'vultr-inference' ? 'Switch to free GPU' : 'Stop the rented box'}</button>}
         </div>
       )}
       {msg && <p className="note" role="status">{msg}</p>}

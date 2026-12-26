@@ -1,6 +1,7 @@
-// GPU admin: two engines, one hand-off.
-//   "zero"  — Hugging Face free ZeroGPU time (Pro gives about 40 minutes a day).
-//   "vultr" — a rented GPU, billed by the hour, that you stop when you are done.
+// GPU admin: three engines, one hand-off.
+//   "zero"            — Hugging Face free ZeroGPU time (Pro gives about 40 minutes a day).
+//   "vultr"           — a rented GPU, billed by the hour, that you stop when you are done.
+//   "vultr-inference" — Vultr Serverless Inference API (pay-per-use, no monthly fee).
 // Everything is kept in this browser. Nothing is uploaded.
 const K = 'kizzy.rig';
 const day = () => new Date().toISOString().slice(0, 10);
@@ -40,7 +41,12 @@ const stamp = (r, text) => ({ ...r, log: [{ at: Date.now(), text }, ...r.log].sl
 
 export function switchTier(r, tier) {
   if (r.tier === tier) return r;
-  return stamp({ ...r, tier }, tier === 'vultr' ? `Handed off to the rented GPU (${r.label})` : 'Handed back to free ZeroGPU');
+  const msgs = {
+    'vultr': `Handed off to the rented GPU (${r.label})`,
+    'vultr-inference': 'Switched to Vultr Inference API',
+    'zero': 'Handed back to free ZeroGPU',
+  };
+  return stamp({ ...r, tier }, msgs[tier] || `Switched to ${tier}`);
 }
 export function startSession(r) {
   return r.start ? r : stamp({ ...r, start: Date.now() }, `Rented GPU running — ${r.label} at $${(r.rate || RATE).toFixed(2)}/hr`);

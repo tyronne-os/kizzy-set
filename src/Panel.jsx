@@ -152,9 +152,11 @@ function Tokens() {
   const saved = loadTokens();
   const [kaggle, setKaggle] = useState(saved.kaggle || '');
   const [ngrok, setNgrok] = useState(saved.ngrok || saved.ngrokAuthtoken || '');
-  const [kSt, setKSt] = useState(null); const [nSt, setNSt] = useState(null); const [busy, setBusy] = useState('');
+  const [vultrKey, setVultrKey] = useState(saved.vultrInference || '');
+  const [kSt, setKSt] = useState(null); const [nSt, setNSt] = useState(null); const [vSt, setVSt] = useState(null); const [busy, setBusy] = useState('');
   const saveK = async () => { setBusy('kaggle'); setKSt(null); const r = await testKaggle(kaggle); if (r.ok) saveTokens({ ...loadTokens(), kaggle: r.kaggle }); setKSt(r); setBusy(''); };
   const saveN = async () => { setBusy('ngrok'); setNSt(null); const r = await testNgrok(ngrok); if (r.ok) saveTokens({ ...loadTokens(), ngrok: r.ngrok || '', ngrokAuthtoken: r.authtoken || '' }); setNSt(r); setBusy(''); };
+  const saveV = async () => { setBusy('vultr'); setVSt(null); const t = vultrKey.trim(); if (!t) { setVSt({ ok: false, msg: 'Paste your Vultr Inference API key first.' }); setBusy(''); return; } try { const r = await fetch('https://api.vultrinference.com/v1/models', { headers: { Authorization: `Bearer ${t}` } }); if (r.ok) { const j = await r.json(); const n = j.data?.length || 0; saveTokens({ ...loadTokens(), vultrInference: t }); setVSt({ ok: true, msg: `Vultr Inference connected — ${n} models available.` }); } else setVSt({ ok: false, msg: `Vultr rejected that key (${r.status}).` }); } catch { setVSt({ ok: false, msg: "Couldn't reach Vultr Inference API." }); } setBusy(''); };
   const line = (st) => st && <span className="note" role="status" style={st.ok && !st.soft ? undefined : { color: '#ffb27a' }}>{st.msg}</span>;
   return (<>
     <h3>Kaggle</h3>
@@ -167,7 +169,12 @@ function Tokens() {
     <label className="field"><span>ngrok token</span><input type="password" autoComplete="off" value={ngrok} placeholder="access token, or your authtoken" onChange={(e) => setNgrok(e.target.value)} /></label>
     <div className="row wrap"><button className="soft" disabled={busy === 'ngrok'} onClick={saveN}>{busy === 'ngrok' ? 'Checking…' : 'Save and test'}</button>{line(nSt)}</div>
 
-    <div className="row wrap"><button className="text" onClick={() => { clearTokens(); setKaggle(''); setNgrok(''); setKSt(null); setNSt(null); }}>Clear both</button></div>
+    <h3>Vultr Inference</h3>
+    <p className="note">Your Vultr Serverless Inference API key (dashboard.console.vultr.com/inference). Saving tests it against the API.</p>
+    <label className="field"><span>Vultr key</span><input type="password" autoComplete="off" value={vultrKey} placeholder="Inference API key" onChange={(e) => setVultrKey(e.target.value)} /></label>
+    <div className="row wrap"><button className="soft" disabled={busy === 'vultr'} onClick={saveV}>{busy === 'vultr' ? 'Checking…' : 'Save and test'}</button>{line(vSt)}</div>
+
+    <div className="row wrap"><button className="text" onClick={() => { clearTokens(); setKaggle(''); setNgrok(''); setVultrKey(''); setKSt(null); setNSt(null); setVSt(null); }}>Clear all</button></div>
   </>);
 }
 
