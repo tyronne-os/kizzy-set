@@ -113,15 +113,14 @@ function Scores() {
 }
 
 function Setup() {
-  const a = useApp(); const [en, setEn] = useState({ url: '', ...a.engine }); const [enMsg, setEnMsg] = useState(''); const [tok, setTok] = useState(''); const [c, setC] = useState(a.custom || { name: 'My GPU', url: '', api: '/generate', image: 'optional', args: '["{prompt}", "{image}", "{seed}"]' }); const [msg, setMsg] = useState('');
+  const a = useApp(); const [en, setEn] = useState({ url: '', ...a.engine }); const [enMsg, setEnMsg] = useState(''); const [c, setC] = useState(a.custom || { name: 'My GPU', url: '', api: '/generate', image: 'optional', args: '["{prompt}", "{image}", "{seed}"]' }); const [msg, setMsg] = useState('');
   const save = () => { try { JSON.parse(c.args); if (!/^https:\/\//.test(c.url) && !/^[\w.-]+\/[\w.-]+$/.test(c.url)) throw new Error('Use an https:// address or an owner/space name.'); a.setCustom(c); setMsg('Added. Choose it in any model menu.'); } catch (e) { setMsg(e.message); } };
   return (<>
     <h3>Hugging Face account</h3>
     {a.auth ? <p>Signed in{a.auth.name ? ` as ${a.auth.name}` : ''}. <button className="text" onClick={a.signOut}>Sign out</button></p> : (<>
-      <p className="note">Everything on this page works without this. Signing in only adds the quota meter, Qwen, and the private NVIDIA and PersonaPlex helpers.</p>
+      <p className="note">Everything on this page works without this. Signing in with your Hugging Face account adds your own subscription quota, the quota meter, Qwen, and the private NVIDIA and PersonaPlex helpers.</p>
       <button className="soft" onClick={a.signIn}>Sign in with Hugging Face</button>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); if (tok.trim()) a.useToken(tok.trim()); setTok(''); }}><input type="password" autoComplete="off" aria-label="Access token" placeholder="Or an access token" value={tok} onChange={(e) => setTok(e.target.value)} /><button className="soft">Use</button></form>
-      <p className="note">If sign-in shows a 404, use a fine-grained token with Inference permission. It's forgotten when you close the tab.</p>
+      <p className="note">Sign-in only, no pasted tokens. Your Hugging Face subscription (Pro quota and ZeroGPU time) is used through your login, and it expires on its own.</p>
     </>)}
     <h3>NVIDIA keys</h3>
     <p className="note">Two separate slots, so they never get crossed. NIM is the free developer key (build.nvidia.com). Enterprise is your NVIDIA AI Enterprise key, with your own server address if you have one. Keys go only through your private relay.</p>
