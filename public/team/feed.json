@@ -1,0 +1,207 @@
+{
+ "lead": "Splitting the build with Desktop. Running the voice baseline, then film and diffusion.",
+ "status": {
+  "amara": {
+   "state": "idle",
+   "now": "Ready: turn arbiter and computer-use tool gate are next."
+  },
+  "imani": {
+   "state": "done",
+   "now": "Baseline and speed probe finished. Needs a faster card for real time."
+  },
+  "zuri": {
+   "state": "working",
+   "now": "Checking licences for LTX, Qwen image edit and enhancers."
+  },
+  "nia": {
+   "state": "idle",
+   "now": "Ready: Eve persona data and the benchmark runner."
+  },
+  "sade": {
+   "state": "working",
+   "now": "GPU server hardened, SSH from home only. Auto-destroy 10:25 AM."
+  }
+ },
+ "events": [
+  {
+   "t": "Dec 27 23:01",
+   "who": "claude",
+   "kind": "progress",
+   "text": "Server up, hardened (SSH from this computer only, password login off, no open ports)."
+  },
+  {
+   "t": "Dec 27 23:01",
+   "who": "imani",
+   "kind": "progress",
+   "text": "VoxCPM2 loads in 5.7 GiB of GPU memory."
+  },
+  {
+   "t": "Dec 27 23:01",
+   "who": "imani",
+   "kind": "result",
+   "text": "First sound 86-103 ms (target under 400: pass). Speed 2.5x SLOWER than real time (target under 1.0: miss). Next: bf16, CUDA graphs, or a bigger card."
+  },
+  {
+   "t": "Dec 27 23:01",
+   "who": "sade",
+   "kind": "problem",
+   "text": "Newest torch broke VoxCPM2. Pinned torch 2.7.1 inside the project environment."
+  },
+  {
+   "t": "Dec 27 23:01",
+   "who": "claude",
+   "kind": "progress",
+   "text": "Team created: five doctors with reading lists in the knowledge folder; added this Team page."
+  },
+  {
+   "t": "Dec 27 23:01",
+   "who": "zuri",
+   "kind": "progress",
+   "text": "Starting licence and fit check for LTX 2.x, Qwen image edit and enhancers."
+  },
+  {
+   "t": "Dec 27 23:01",
+   "who": "claude",
+   "kind": "result",
+   "text": "Team page built and committed in Kizzy Set (not pushed yet)."
+  },
+  {
+   "t": "Dec 27 23:02",
+   "who": "imani",
+   "kind": "progress",
+   "text": "Already bf16 plus CUDA graphs. Trying lower guidance and fewer steps to speed up."
+  },
+  {
+   "t": "Dec 27 23:07",
+   "who": "imani",
+   "kind": "result",
+   "text": "Speed is not fixable on the A16: lowering guidance and steps changes nothing (RTF stays about 2.6). The limit is the card, not the settings. Needs a faster GPU."
+  },
+  {
+   "t": "Dec 27 23:07",
+   "who": "imani",
+   "kind": "result",
+   "text": "Speed probe: lowering guidance and steps changes almost nothing (speed stays about 2.5x slower than real time). The A16 itself is the limit. Needs a faster GPU."
+  },
+  {
+   "t": "Dec 27 23:07",
+   "who": "claude",
+   "kind": "progress",
+   "text": "Today's wins: server hardened, VoxCPM2 measured, team and Team page built."
+  },
+  {
+   "t": "Dec 27 23:37",
+   "who": "claude",
+   "kind": "result",
+   "text": "Kizzy Vanity dashboard rebuilt as a React page in Kizzy Set (demo mode; backend hookup point ready)."
+  },
+  {
+   "t": "Dec 27 23:37",
+   "who": "zuri",
+   "kind": "progress",
+   "text": "Vanity dashboard is ready to take real stage events from the film pipeline."
+  },
+  {
+   "t": "Dec 27 23:52",
+   "who": "claude",
+   "kind": "result",
+   "text": "HIGHCLERE LOOM built: a real node graph where edges carry packets, gates stop runs, and a failed quality check loops back to a stronger tier. Run history saved."
+  },
+  {
+   "t": "Dec 27 23:52",
+   "who": "zuri",
+   "kind": "progress",
+   "text": "Loom nodes use Z-Image-Turbo, Qwen-Image and Qwen edit today. Next: our own models on a bigger GPU."
+  },
+  {
+   "t": "Dec 28 00:14",
+   "who": "claude",
+   "kind": "progress",
+   "text": "Spend cap raised to $3.00/hour on TJ's instruction. Swapping the A16 for a 48 GB card."
+  },
+  {
+   "t": "Dec 28 00:53",
+   "who": "claude",
+   "kind": "progress",
+   "text": "Created one A100 80 GB sandbox on Hugging Face (2.50 dollars per hour, stops after 10 minutes idle)."
+  },
+  {
+   "t": "Dec 28 00:54",
+   "who": "claude",
+   "kind": "progress",
+   "text": "A100 sandbox stopped at TJ's request while the live pipeline is set up. Nothing running."
+  },
+  {
+   "t": "Dec 28 01:03",
+   "who": "claude",
+   "kind": "progress",
+   "text": "Naming settled: Adrienne is Claude Code, Kim is Claude Desktop."
+  },
+  {
+   "t": "Dec 28 01:52",
+   "who": "claude",
+   "kind": "result",
+   "text": "Research mission done: LiveTalking, OpenAvatarChat and NVIDIA ACE (Audio2Face-3D) are the three live pipelines to learn from. Report saved."
+  },
+  {
+   "t": "Dec 28 02:00",
+   "who": "claude",
+   "kind": "result",
+   "text": "Trip 2 done: Meta licences are mostly non-commercial; Sapiens2 looks usable. Best papers with code: Qwen3-TTS, VoXtream, Avatar Forcing, LiveTalk, LTX-2, UniWorld-V2."
+  },
+  {
+   "t": "Dec 28 02:04",
+   "who": "claude",
+   "kind": "result",
+   "text": "Trip 3 done: LongCat is MIT, Avatar 1.6 holds identity over 10+ minute videos and supports two speakers. Offline generator, not live. Best for the performance clip bank and film."
+  },
+  {
+   "t": "Dec 28 02:15",
+   "who": "claude",
+   "kind": "progress",
+   "text": "Private copy of the LongCat avatar Space created for our own use (ZeroGPU). Vultr A16 adrienne-1 booting for the voice."
+  },
+  {
+   "t": "Dec 28 02:23",
+   "who": "claude",
+   "kind": "result",
+   "text": "SHE TALKS: first talking clip made (designed voice, then LongCat Avatar 1.6 video, 3.8 s, 640x608, 25 fps). Voice 165 s incl. queue; video 102 s. File: results/talks/she_talks.mp4"
+  },
+  {
+   "t": "Dec 28 02:23",
+   "who": "imani",
+   "kind": "result",
+   "text": "Voice line generated on the public VoxCPM2 demo: 3.7 s of audio."
+  },
+  {
+   "t": "Dec 28 02:23",
+   "who": "zuri",
+   "kind": "result",
+   "text": "LongCat Avatar 1.6 produced a 3.8 s lip-synced clip from one reference portrait. Identity held."
+  },
+  {
+   "t": "Dec 28 03:07",
+   "who": "zuri",
+   "kind": "result",
+   "text": "Life test: 4.3 s at 720p from a micro-movement prompt. Natural blinks, brow lifts, head tilts, varied mouth shapes, identity held across frames. Needs a longer clip and a clean reference."
+  },
+  {
+   "t": "Dec 28 03:44",
+   "who": "zuri",
+   "kind": "result",
+   "text": "Test bank: 6 of 6 clips made (4 silent life clips, 2 spoken), about 95 s each at 480p. Starts match well (SSIM 0.95-0.97). Silent clip ends match the idle start about 0.90. Spoken clip ends do not (0.54-0.66), so exits need a settle clip."
+  },
+  {
+   "t": "Dec 28 04:06",
+   "who": "zuri",
+   "kind": "progress",
+   "text": "FlashHead Lite on the public ZeroGPU Space: ran twice, 4.9 s of video back in 11-13 s total (includes queue). Output is a streaming playlist, so I could not view frames yet."
+  },
+  {
+   "t": "Dec 28 04:24",
+   "who": "claude",
+   "kind": "progress",
+   "text": "SSH problem written up for Kim: ~/kizzy-ops/NOTE-FOR-KIM-SSH-PROBLEM.md"
+  }
+ ]
+}

@@ -48,8 +48,21 @@ VIDEO = re.compile(r"cosmos3|cosmos-|wan2|animate|video|lipsync|eyecontact|relig
 SEE = re.compile(r"omni|vila|vl\b|-vl|vision|cosmos-reason|inkling|step-5|qwen4|glm-5|minimax-m3", re.I)
 
 
+def prove(key, url, ids):
+    """NVIDIA's model list is public, so listing proves nothing about the key.
+    Ask for one token from a small chat model: only a real key gets an answer."""
+    pool = [i for i in ids if not NOT_CHAT.search(i) and not SPEECH.search(i)]
+    pick = next((i for i in pool if re.search(r"4b|8b|flash|mini|nano|bolt", i, re.I)), pool[0] if pool else None)
+    if not pick:
+        raise gr.Error("NVIDIA listed no chat models, so this key can't be checked.")
+    r = httpx.post(f"{base(url)}/chat/completions", headers={"Authorization": f"Bearer {key.strip()}", "Accept": "application/json"}, json={"model": pick, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 1}, timeout=60)
+    if r.status_code in (401, 403):
+        raise fail(r)
+
+
 def models(key: str, url: str = "") -> dict:
     ids = sorted({m["id"] for m in send("GET", f"{base(url)}/models", key).get("data", []) if m.get("id")})
+    prove(key, url, ids)
     return {
         "chat": [i for i in ids if not NOT_CHAT.search(i) and not SPEECH.search(i)],
         "speech": [i for i in ids if SPEECH.search(i)],

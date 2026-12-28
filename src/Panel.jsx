@@ -205,8 +205,8 @@ export default function Panel() {
   return (
     <aside className="panel">
       <div className="brand"><Logo /><div><h1 className="gold" data-text="Kizzy Set">Kizzy Set</h1><p>One prompt, up to four models</p></div></div>
-      <div className="seg pages" role="group" aria-label="Page"><button aria-pressed={a.page === 'picture'} onClick={() => a.setPage('picture')}>Picture</button><button aria-pressed={a.page === 'holla'} onClick={() => a.setPage('holla')}>HOLLA voice studio</button></div>
-      {a.page === 'holla' ? <VoiceGallery /> : a.page === 'gpu' ? <GpuPanel /> : <>
+      <div className="seg pages" role="group" aria-label="Page"><button aria-pressed={a.page === 'picture'} onClick={() => a.setPage('picture')}>Picture</button><button aria-pressed={a.page === 'holla'} onClick={() => a.setPage('holla')}>HOLLA voice studio</button><button aria-pressed={a.page === 'team'} onClick={() => a.setPage('team')}>Team</button><button aria-pressed={a.page === 'vanity'} onClick={() => a.setPage('vanity')}>Vanity</button><button aria-pressed={a.page === 'bank'} onClick={() => a.setPage('bank')}>Bank</button></div>
+      {a.page === 'bank' ? <p className="note">The performance bank: her pre-rendered life clips. Watch them appear as they finish.</p> : a.page === 'vanity' ? <p className="note">Kizzy Vanity: the backend pipeline. Click the gold + to add a prompt or one image. Demo mode until a backend is connected.</p> : a.page === 'team' ? <p className="note">The Highclere team: Claude on top, five doctors under. Watch the build on the right.</p> : a.page === 'holla' ? <VoiceGallery /> : a.page === 'gpu' ? <GpuPanel /> : <>
       <nav className="tabs" role="tablist">{Object.keys(T).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{k}</button>)}</nav>
       <div className="scroll"><View /></div>
       <div className="runbox">
