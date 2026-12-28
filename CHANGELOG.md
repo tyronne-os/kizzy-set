@@ -2,6 +2,9 @@
 
 Repository: https://github.com/tyronne-os/kizzy-set. All versions are dated December 22, 2026. Tags are not on GitHub yet; see the handoff.
 
+## Unreleased
+- New Proscenium-1 tab in the navigation bar.
+
 ## 1.2.0 (commit 45e92d1)
 - A page refresh keeps your work. Deleting takes a second click.
 - New conversation button in HOLLA.
