@@ -205,8 +205,8 @@ export default function Panel() {
   return (
     <aside className="panel">
       <div className="brand"><Logo /><div><h1 className="gold" data-text="Kizzy Set">Kizzy Set</h1><p>One prompt, up to four models</p></div></div>
-      <div className="seg pages" role="group" aria-label="Page"><button aria-pressed={a.page === 'picture'} onClick={() => a.setPage('picture')}>Picture</button><button aria-pressed={a.page === 'holla'} onClick={() => a.setPage('holla')}>HOLLA voice studio</button></div>
-      {a.page === 'holla' ? <VoiceGallery /> : a.page === 'gpu' ? <GpuPanel /> : <>
+      <div className="seg pages" role="group" aria-label="Page"><button aria-pressed={a.page === 'picture'} onClick={() => a.setPage('picture')}>Picture</button><button aria-pressed={a.page === 'holla'} onClick={() => a.setPage('holla')}>HOLLA voice studio</button><button aria-pressed={a.page === 'proscenium'} onClick={() => a.setPage('proscenium')}>Proscenium-1</button></div>
+      {a.page === 'holla' ? <VoiceGallery /> : a.page === 'gpu' ? <GpuPanel /> : a.page === 'proscenium' ? <p className="note" style={{ padding: '0 16px' }}>Proscenium-1 has its own controls in its studio.</p> : <>
       <nav className="tabs" role="tablist">{Object.keys(T).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{k}</button>)}</nav>
       <div className="scroll"><View /></div>
       <div className="runbox">

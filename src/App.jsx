@@ -15,6 +15,7 @@ import { DELL, REALISM, RIGS, predict, mins, perHour } from './perf.js';
 import { stitch } from './stitch.js';
 import Panel from './Panel.jsx';
 import GpuAdmin from './GpuAdmin.jsx';
+import Proscenium from './Proscenium.jsx';
 import { loadRig, saveRig } from './gpu.js';
 import { useHolla, HollaStudio } from './Holla.jsx';
 import { useKept, kept } from './session.js';
@@ -263,6 +264,7 @@ function Studio() {
         <Panel />
         {page === 'holla' && <HollaStudio />}
         {page === 'gpu' && <GpuAdmin />}
+        {page === 'proscenium' && <Proscenium />}
         <main hidden={page !== 'picture'}>
           <div className="bar top">
             <div className="seg" role="group" aria-label="Layout">{LAYOUTS.map(([k, t]) => <button key={k} aria-pressed={layout === k} onClick={() => setLayout(k)}>{t}</button>)}</div>

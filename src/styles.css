@@ -121,3 +121,4 @@ main[hidden]{display:none}.pages{margin:4px 18px 8px}.holla{overflow:auto;paddin
 .handoff{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:760px}
 .handoff button{margin:0;white-space:nowrap}
 .gpuadmin .field,.gpuadmin .lib,.gpuadmin .note,.gpuadmin .warn{max-width:760px}
+.seg.pages{flex-wrap:wrap}
